@@ -1,0 +1,27 @@
+# Entorno
+.env
+venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyo
+*.egg-info/
+.pytest_cache/
+
+# Datos — nunca subas los CSVs ni los modelos pkl al repo
+data/raw/
+data/processed/
+data/models/
+
+# Logs
+logs/
+
+# IDE
+.vscode/
+.idea/
+
+# Otros
+github-r/
+.R*

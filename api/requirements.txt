@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+pydantic
+shap
+xgboost
+scikit-learn
+pandas
+numpy
+loguru
+httpx
