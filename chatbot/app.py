@@ -220,7 +220,7 @@ El JSON debe tener exactamente estos campos (usa null si no está disponible):
 REGLAS CRÍTICAS — aplícalas siempre:
 
 METROS CUADRADOS:
-- sqm_built son SOLO los metros de la vivienda, nunca incluyas garaje, trastero ni zonas comunes
+- sqm_built son SOLO los metros de la vivienda, nunca incluyas garaje, trastero ni zonas comunes, en caso de indicarlo, unicamente los construidos
 - Si el anuncio dice "167 m² de los cuales 25 m² son garaje" → sqm_built = 142
 - Si menciona m² útiles y m² construidos, usa siempre los construidos de la vivienda
 - Nunca uses el precio por m² del anuncio para calcular metros

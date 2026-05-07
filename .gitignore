@@ -1,12 +1,13 @@
 # Entorno
 .env
 venv/
+.venv/
 
 # Python
 __pycache__/
 *.pyc
 *.pyo
-*.pyo
+*.pyd
 *.egg-info/
 .pytest_cache/
 
