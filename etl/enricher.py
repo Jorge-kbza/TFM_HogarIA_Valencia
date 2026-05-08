@@ -456,7 +456,14 @@ def get_context(lat: float, lon: float) -> dict:
             ]},
         },
         "zonas_verdes": {
-            "nombre_mas_cercana": zona_nombre,
+            "puntos": [
+                {"nombre": z["nombre"], "lat": z["centroid"][0], "lon": z["centroid"][1]}
+                for z in sorted(
+                    [z for z in _ZONAS_GREEN
+                     if haversine_single(lat, lon, z["centroid"][0], z["centroid"][1]) <= RADIO_VERDE_M],
+                    key=lambda z: haversine_single(lat, lon, z["centroid"][0], z["centroid"][1])
+                )[:10]
+            ],
             "features": {k: result[k] for k in [
                 "dist_zona_verde_min_m", "m2_zona_verde_500m", "n_zonas_verdes_500m",
             ]},

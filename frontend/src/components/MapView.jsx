@@ -90,14 +90,17 @@ export default function MapView({ result, context }) {
           </Marker>
         )}
 
-        {/* Zona verde — círculo aproximado alrededor del inmueble */}
-        {layers.green && context?.zonas_verdes?.features && (
-          <Circle
-            center={[lat, lon]}
-            radius={500}
-            pathOptions={{ color: "#22c55e", fillColor: "#22c55e", fillOpacity: 0.08, weight: 1, dashArray: "4" }}
-          />
-        )}
+        {/* Zonas verdes — centroides de parques cercanos */}
+        {layers.green && (context?.zonas_verdes?.puntos ?? []).map((z, i) => (
+          <CircleMarker
+            key={`g-${i}`}
+            center={[z.lat, z.lon]}
+            radius={7}
+            pathOptions={{ color: "#16a34a", fillColor: "#22c55e", fillOpacity: 0.7, weight: 1.5 }}
+          >
+            <Popup><span className="text-xs">🌳 {z.nombre}</span></Popup>
+          </CircleMarker>
+        ))}
 
         {/* Paradas de transporte */}
         {layers.transport && transportPts.map((p, i) => (
