@@ -22,6 +22,8 @@ import numpy as np
 import pandas as pd
 from loguru import logger
 
+from etl.enricher import enrich_dataset
+
 # ── Paths ─────────────────────────────────────────────────────────────────────
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -419,9 +421,11 @@ def run_cleaner() -> pd.DataFrame:
     df = add_derived_features(df)
     df = remove_duplicates(df)
     df = select_final_columns(df)
-
     df = sanity_null(df)
-
+    
+    # ── Enriqucimiento ───────────────────────────────────────────────────────
+    df = enrich_dataset(df)
+    
     # ── Resumen ───────────────────────────────────────────────────────────────
     logger.info("══════════════════════════════════════════")
     logger.info(f"  Filas finales:    {len(df):,}")

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
-from schemas.request import ValuationRequest
-from schemas.response import ValuationResponse
-from dependencies import get_artifacts
+from api.schemas.request import ValuationRequest
+from api.schemas.response import ValuationResponse
+from api.dependencies import get_artifacts
 from models.explainability import explain_prediction, ModelArtifacts
 
 router = APIRouter()

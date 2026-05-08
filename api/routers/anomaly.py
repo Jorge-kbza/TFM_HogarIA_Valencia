@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
-from schemas.request import AnomalyRequest
-from schemas.response import AnomalyResponse
-from dependencies import get_artifacts
+from api.schemas.request import AnomalyRequest
+from api.schemas.response import AnomalyResponse
+from api.dependencies import get_artifacts
 from models.anomaly_detection import detect_anomaly_raw, compute_train_stats
 from models.explainability import ModelArtifacts
 

@@ -47,10 +47,30 @@ RANDOM_STATE = 42
 
 # Variables numéricas que se normalizarán con StandardScaler
 NUMERIC_COLS = [
+    # Features originales
     "sqm_built", "rooms", "bathrooms", "property_age",
     "building_floors", "building_units", "amenity_id",
-    "cadastral_quality", "distance_city_center", "distance_metro",
+    "cadastral_quality", "distance_city_center",
     "latitude", "longitude", "orientation_score",
+
+    # Features Open Data Valencia (enricher.py)
+    "dist_transporte_min_m",
+    "n_transporte_500m",
+    "n_metro_500m",
+    "n_bus_500m",
+    "n_bici_500m",
+    "transport_score",
+    "dist_colegio_min_m",
+    "n_colegios_1km",
+    "n_colegios_publicos_1km",
+    "n_colegios_concert_1km",
+    "dist_zona_verde_min_m",
+    "m2_zona_verde_500m",
+    "n_zonas_verdes_500m",
+    "vul_ind_global",
+    "vul_ind_economico",
+    "vul_ind_demografico",
+    "vul_ind_equipamiento",
 ]
 
 TARGET = "price"
@@ -197,9 +217,11 @@ def split_dataset(
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]:
     """Split train/test simple — solo Valencia, no necesita stratify por ciudad."""
 
-    X = df.drop(columns=[TARGET, "price_per_sqm", "source_id", "source",
-                          "year", "quarter", "cadastral_year", "city"],
-                errors="ignore")
+    X = df.drop(columns=[
+        TARGET, "price_per_sqm", "source_id", "source",
+        "year", "quarter", "cadastral_year", "city",
+        "codbarrio", "nombre_barrio", "vul_cat_global",
+    ], errors="ignore")
     y = df[TARGET]
 
     X_train, X_test, y_train, y_test = train_test_split(
