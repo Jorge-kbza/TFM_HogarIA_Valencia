@@ -4,3 +4,6 @@ shap
 loguru
 scikit-learn
 xgboost
+selenium
+undetected-chromedriver==3.5.5
+setuptools

@@ -5,9 +5,9 @@ Usa undetected-chromedriver + tu perfil real de Chrome para evitar
 la detección anti-bot de Idealista (DataDome, etc.)
 
 REQUISITOS:
-    pip install undetected-chromedriver selenium pyautogui
+    pip install undetected-chromedriver selenium
 
-IMPORTANTE: Cierra Chrome completamente antes de ejecutar.
+IMPORTANTE: Cierra Chromium completamente antes de ejecutar.
 
 Uso:
     python idealista_scraper.py --url https://www.idealista.com/venta-viviendas/valencia-valencia/
@@ -29,13 +29,6 @@ import undetected_chromedriver as uc
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-
-try:
-    import pyautogui
-    PYAUTOGUI_AVAILABLE = True
-except ImportError:
-    PYAUTOGUI_AVAILABLE = False
-    print("⚠️  pyautogui no disponible — se omitirá el movimiento de ratón")
 
 
 # ─── Modelo de datos ────────────────────────────────────────────────────────
@@ -61,7 +54,7 @@ class Anuncio:
 # ─── Utilidades ─────────────────────────────────────────────────────────────
 
 def detectar_chrome():
-    """Devuelve la ruta al binario de Chrome según el sistema operativo."""
+    """Devuelve la ruta al binario de Chrome/Chromium según el sistema operativo."""
     if sys.platform == "win32":
         candidatos = [
             r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -85,6 +78,7 @@ def detectar_chrome():
 
 
 def detectar_perfil_chrome():
+    """Devuelve la ruta al perfil de usuario de Chrome/Chromium según el SO."""
     if sys.platform == "win32":
         return os.path.join(os.environ.get("LOCALAPPDATA", ""), r"Google\Chrome\User Data")
     elif sys.platform == "darwin":
@@ -92,7 +86,7 @@ def detectar_perfil_chrome():
     else:  # Linux — probar Chrome y Chromium
         for path in [
             os.path.expanduser("~/.config/google-chrome"),
-            os.path.expanduser("~/.config/chromium"),  # ← añadir esto
+            os.path.expanduser("~/.config/chromium"),
         ]:
             if os.path.isdir(path):
                 return path
@@ -111,7 +105,6 @@ def espera_humana(minimo: float = 1.5, maximo: float = 6.0):
 def simular_scroll(driver, pasos: int = None):
     """Scroll gradual hacia abajo simulando lectura humana."""
     pasos = pasos or random.randint(3, 7)
-    altura_total = driver.execute_script("return document.body.scrollHeight")
     for _ in range(pasos):
         paso = random.randint(200, 500)
         driver.execute_script(f"window.scrollBy(0, {paso})")
@@ -122,25 +115,11 @@ def simular_scroll(driver, pasos: int = None):
         time.sleep(random.uniform(0.3, 0.8))
 
 
-def mover_raton_aleatorio():
-    """Mueve el ratón a una posición aleatoria si pyautogui está disponible."""
-    if not PYAUTOGUI_AVAILABLE:
-        return
-    try:
-        pyautogui.moveTo(
-            random.randint(300, 1100),
-            random.randint(150, 700),
-            duration=random.uniform(0.3, 1.2),
-        )
-    except Exception:
-        pass  # En servidores sin pantalla esto puede fallar, lo ignoramos
-
-
 # ─── Driver ─────────────────────────────────────────────────────────────────
 
 def crear_driver(usar_perfil: bool = True) -> uc.Chrome:
     """
-    Crea un driver de Chrome sin detección.
+    Crea un driver sin detección.
     - usa undetected-chromedriver (parchea los flags de automatización)
     - carga el perfil real del usuario (cookies, historial, extensiones)
     """
@@ -155,7 +134,6 @@ def crear_driver(usar_perfil: bool = True) -> uc.Chrome:
     opts.add_argument("--window-size=1440,900")
     opts.add_argument("--no-sandbox")
     opts.add_argument("--disable-dev-shm-usage")
-    # Timezone coherente con idioma español
     opts.add_argument("--tz=Europe/Madrid")
 
     if usar_perfil:
@@ -163,19 +141,16 @@ def crear_driver(usar_perfil: bool = True) -> uc.Chrome:
         if os.path.isdir(profile_path):
             opts.add_argument(f"--user-data-dir={profile_path}")
             opts.add_argument("--profile-directory=Default")
-            print(f"👤 Perfil Chrome: {profile_path}")
+            print(f"👤 Perfil: {profile_path}")
         else:
             print(f"⚠️  Perfil no encontrado en {profile_path} — usando perfil limpio")
 
     driver = uc.Chrome(options=opts, version_main=147)
 
-    # Ocultar más señales de automatización
+    # Ocultar señales de automatización
     driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {
         "source": """
-            // Borrar rastros de webdriver
             Object.defineProperty(navigator, 'webdriver', { get: () => undefined });
-
-            // Simular plugins reales
             Object.defineProperty(navigator, 'plugins', {
                 get: () => {
                     const arr = [
@@ -187,23 +162,14 @@ def crear_driver(usar_perfil: bool = True) -> uc.Chrome:
                     return arr;
                 }
             });
-
-            // Idiomas coherentes
             Object.defineProperty(navigator, 'languages', {
                 get: () => ['es-ES', 'es', 'en-US', 'en']
             });
-
-            // Chrome runtime presente
             window.chrome = {
-                runtime: {
-                    connect: () => {},
-                    sendMessage: () => {},
-                },
+                runtime: { connect: () => {}, sendMessage: () => {} },
                 loadTimes: () => ({}),
                 csi: () => ({})
             };
-
-            // Permisos normales
             const originalQuery = window.navigator.permissions.query;
             window.navigator.permissions.query = (parameters) =>
                 parameters.name === 'notifications'
@@ -213,6 +179,30 @@ def crear_driver(usar_perfil: bool = True) -> uc.Chrome:
     })
 
     return driver
+
+
+# ─── Detección de captcha ────────────────────────────────────────────────────
+
+def _hay_captcha(driver: uc.Chrome) -> bool:
+    """Detecta captcha real buscando elementos visibles en el DOM."""
+    if "captcha" in driver.current_url.lower():
+        return True
+    selectores = [
+        "#datadome-captcha",
+        ".captcha__human",
+        "iframe[src*='captcha']",
+        "iframe[src*='recaptcha']",
+        "#recaptcha",
+        ".g-recaptcha",
+    ]
+    for sel in selectores:
+        try:
+            elementos = driver.find_elements(By.CSS_SELECTOR, sel)
+            if elementos and any(e.is_displayed() for e in elementos):
+                return True
+        except Exception:
+            continue
+    return False
 
 
 # ─── Parser ─────────────────────────────────────────────────────────────────
@@ -229,16 +219,15 @@ def parsear_anuncio(driver: uc.Chrome, url: str) -> Anuncio:
     except Exception:
         print("⚠️  Timeout esperando h1 — parseando igualmente...")
 
-    # Comportamiento humano antes de leer
+    # Comportamiento humano
     espera_humana(1.5, 4.0)
-    mover_raton_aleatorio()
     simular_scroll(driver)
     espera_humana(0.5, 1.5)
 
     # ── Captcha ───────────────────────────────────────────────────────
-    if "captcha" in driver.current_url.lower() or "captcha" in driver.page_source.lower():
-        print("🤖 Captcha detectado — resuélvelo manualmente y pulsa ENTER...")
-        input()
+    if _hay_captcha(driver):
+        print("🤖 Captcha detectado — esperando 30s para resolución manual...")
+        time.sleep(30)
 
     # ── Título ────────────────────────────────────────────────────────
     try:
@@ -337,11 +326,9 @@ def parsear_anuncio(driver: uc.Chrome, url: str) -> Anuncio:
 
     # ── Coordenadas (imagen del mapa) ─────────────────────────────────
     try:
-        # Bajar al final donde está el mapa
         driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
         espera_humana(1.5, 3.0)
-
-        print("🔍 Buscando imagen del mapa para extraer ubicación...")
+        print("🔍 Buscando imagen del mapa...")
         img_element = WebDriverWait(driver, 10).until(
             EC.presence_of_element_located((By.ID, "sMap"))
         )
@@ -353,7 +340,6 @@ def parsear_anuncio(driver: uc.Chrome, url: str) -> Anuncio:
                 anuncio.ubicacion = unquote(params["center"][0])
                 print(f"📍 Coordenadas: {anuncio.ubicacion}")
             else:
-                # Fallback: buscar lat/lng directamente en la URL del mapa
                 m_lat = re.search(r'lat[=:]([+-]?\d+\.\d+)', img_src)
                 m_lng = re.search(r'lng[=:]([+-]?\d+\.\d+)', img_src)
                 if m_lat and m_lng:
@@ -395,14 +381,14 @@ def imprimir_anuncio(anuncio: Anuncio):
 
 def main():
     parser = argparse.ArgumentParser(description="Scraper de Idealista (anti-bot)")
-    parser.add_argument("--url",          required=True, help="URL del listado de Idealista")
-    parser.add_argument("--output",       default="idealista_anuncios.json")
-    parser.add_argument("--sin-perfil",   action="store_true",
-                        help="No usar el perfil real de Chrome (perfil limpio)")
+    parser.add_argument("--url",        required=True, help="URL del listado de Idealista")
+    parser.add_argument("--output",     default="idealista_anuncios.json")
+    parser.add_argument("--sin-perfil", action="store_true",
+                        help="No usar el perfil real de Chromium (perfil limpio)")
     args = parser.parse_args()
 
     print(f"\n🏠 Iniciando scraper en: {args.url}")
-    print("⚠️  Asegúrate de que Chrome está completamente cerrado\n")
+    print("⚠️  Asegúrate de que Chromium está completamente cerrado\n")
 
     driver = crear_driver(usar_perfil=not args.sin_perfil)
 
@@ -417,16 +403,13 @@ def main():
         except Exception:
             print("⚠️  Timeout esperando artículos — continuando...")
 
-        # Comportamiento humano en la página de listado
         espera_humana(2.0, 5.0)
-        mover_raton_aleatorio()
         simular_scroll(driver, pasos=4)
         espera_humana(1.0, 3.0)
 
-        # Captcha en listado
-        if "captcha" in driver.current_url.lower() or "captcha" in driver.page_source.lower():
-            print("🤖 Captcha en el listado — resuélvelo manualmente y pulsa ENTER...")
-            input()
+        if _hay_captcha(driver):
+            print("🤖 Captcha en el listado — esperando 30s para resolución manual...")
+            time.sleep(30)
 
         # ── 2. Extraer URLs de los anuncios ───────────────────────────
         articles = driver.find_elements(By.CSS_SELECTOR, "article.item")
@@ -449,7 +432,7 @@ def main():
             imprimir_anuncio(anuncio)
             print(f"💾 Guardado en '{args.output}'")
 
-            # Pausa entre anuncios (más larga de vez en cuando, como un humano distraído)
+            # Pausa entre anuncios
             if random.random() < 0.15:
                 pausa = random.uniform(15, 30)
                 print(f"☕ Pausa larga: {pausa:.0f}s")
