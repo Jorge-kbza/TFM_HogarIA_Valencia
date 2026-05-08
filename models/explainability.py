@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 import shap
 from loguru import logger
+from etl.enricher import enrich_single
 
 # ── Paths ─────────────────────────────────────────────────────────────────────
 
@@ -84,6 +85,23 @@ FEATURE_LABELS = {
     "bath_room_ratio":      "ratio baños/habitaciones",
     "zone_cluster":         "cluster de zona geográfica",
     "zone_price_index":     "precio medio por m² de la zona",
+    "dist_transporte_min_m":     "distancia a transporte más cercano",
+    "n_transporte_500m":         "paradas de transporte en 500m",
+    "n_metro_500m":              "paradas de metro en 500m",
+    "n_bus_500m":                "paradas de autobús en 500m",
+    "n_bici_500m":               "estaciones Valenbisi en 500m",
+    "transport_score":           "score de transporte público",
+    "dist_colegio_min_m":        "distancia al colegio más cercano",
+    "n_colegios_1km":            "colegios en 1km",
+    "n_colegios_publicos_1km":   "colegios públicos en 1km",
+    "n_colegios_concert_1km":    "colegios concertados en 1km",
+    "dist_zona_verde_min_m":     "distancia a zona verde más cercana",
+    "m2_zona_verde_500m":        "m² de zona verde en 500m",
+    "n_zonas_verdes_500m":       "zonas verdes en 500m",
+    "vul_ind_global":            "índice vulnerabilidad del barrio",
+    "vul_ind_economico":         "vulnerabilidad económica del barrio",
+    "vul_ind_demografico":       "vulnerabilidad demográfica del barrio",
+    "vul_ind_equipamiento":      "vulnerabilidad de equipamiento del barrio",
 }
 
 
@@ -139,62 +157,46 @@ class ModelArtifacts:
 # ── Preparación de features ───────────────────────────────────────────────────
 
 def prepare_features(listing: dict, city: str, artifacts: ModelArtifacts) -> pd.DataFrame:
-    """
-    Transforma un PropertyListing dict en el vector de features
-    que espera el modelo XGBoost de esa ciudad.
-
-    El orden y transformaciones deben ser idénticos a feature_engineering.py.
-    """
-    # Coordenadas para clustering
     lat = listing.get("latitude")
     lon = listing.get("longitude")
-
     if lat is None or lon is None:
         raise ValueError("El inmueble debe tener latitud y longitud")
 
-    # ── Asignar zona geográfica ───────────────────────────────────────────────
-    kmeans = artifacts.zone_clusters[city]
-    coords = np.array([[lat, lon]])
-    zone_raw = int(kmeans.predict(coords)[0])
-
-    zone_cluster = zone_raw
-
-    # ── Precio medio de la zona ───────────────────────────────────────────────
-    global_median = float(artifacts.zone_price.median())
+    # ── Zona geográfica ───────────────────────────────────────────────────────
+    kmeans = artifacts.zone_clusters
+    zone_cluster     = int(kmeans.predict(np.array([[lat, lon]]))[0])
+    global_median    = float(artifacts.zone_price.median())
     zone_price_index = float(artifacts.zone_price.get(zone_cluster, global_median))
 
-    # ── Construir features de interacción ────────────────────────────────────
-    sqm_built        = listing.get("sqm_built", 0)
-    cadastral_quality = listing.get("cadastral_quality") or 5  # fallback mediana
-    rooms            = listing.get("rooms", 1)
-    bathrooms        = listing.get("bathrooms", 1)
-    building_floors  = listing.get("building_floors") or 3   # fallback 3 plantas
-    building_units   = listing.get("building_units") or 10   # fallback 10 unidades
+    # ── Features base ─────────────────────────────────────────────────────────
+    sqm_built         = listing.get("sqm_built", 0)
+    cadastral_quality = listing.get("cadastral_quality") or 5
+    rooms             = listing.get("rooms", 1)
+    bathrooms         = listing.get("bathrooms", 1)
+    building_floors   = listing.get("building_floors") or 3
+    building_units    = listing.get("building_units") or 10
 
-    sqm_x_quality   = sqm_built * cadastral_quality
+    sqm_x_quality    = sqm_built * cadastral_quality
     extras_score = (
-        int(listing.get("has_ac", False))           * 2 +
-        int(listing.get("has_terrace", False))      * 3 +
-        int(listing.get("has_parking", False))      * 4 +
+        int(listing.get("has_ac",           False)) * 2 +
+        int(listing.get("has_terrace",      False)) * 3 +
+        int(listing.get("has_parking",      False)) * 4 +
         int(listing.get("has_storage_room", False)) * 1 +
-        int(listing.get("has_wardrobe", False))     * 1 +
-        int(listing.get("has_pool", False))         * 3 +
-        int(listing.get("has_doorman", False))      * 2 +
-        int(listing.get("has_garden", False))       * 3 +
-        int(listing.get("has_elevator", False))     * 2
+        int(listing.get("has_wardrobe",     False)) * 1 +
+        int(listing.get("has_pool",         False)) * 3 +
+        int(listing.get("has_doorman",      False)) * 2 +
+        int(listing.get("has_garden",       False)) * 3 +
+        int(listing.get("has_elevator",     False)) * 2
     )
     building_density = building_units / building_floors if building_floors > 0 else 0
     bath_room_ratio  = bathrooms / rooms if rooms > 0 else 1
 
-    # ── Orientación ───────────────────────────────────────────────────────────
     orientation_score = (
         int(listing.get("orientation_south", False)) * 3 +
         int(listing.get("orientation_east",  False)) * 2 +
-        int(listing.get("orientation_west",  False)) * 1 +
-        int(listing.get("orientation_north", False)) * 0
+        int(listing.get("orientation_west",  False)) * 1
     )
 
-    # ── Floor encoding ────────────────────────────────────────────────────────
     floor_str = listing.get("floor", "Bajo") or "Bajo"
     floor_map = {"Bajo": 0, "Sótano": -1, "Ático": 15}
     if floor_str in floor_map:
@@ -205,79 +207,94 @@ def prepare_features(listing: dict, city: str, artifacts: ModelArtifacts) -> pd.
         except (ValueError, AttributeError):
             floor_num = 0
 
-    # ── Distancia al metro ────────────────────────────────────────────────────
     from math import radians, sin, cos, sqrt, atan2
-    def haversine(lat1, lon1, lat2, lon2):
+    def haversine(la1, lo1, la2, lo2):
         R = 6371.0
-        dlat = radians(lat2 - lat1)
-        dlon = radians(lon2 - lon1)
-        a = sin(dlat/2)**2 + cos(radians(lat1)) * cos(radians(lat2)) * sin(dlon/2)**2
+        dlat, dlon = radians(la2-la1), radians(lo2-lo1)
+        a = sin(dlat/2)**2 + cos(radians(la1))*cos(radians(la2))*sin(dlon/2)**2
         return R * 2 * atan2(sqrt(a), sqrt(1-a))
 
-    city_centers = {
-        "Valencia":  (39.4699, -0.3763),
-    }
-    city_lat, city_lon = city_centers[city]
-    distance_city_center = haversine(lat, lon, city_lat, city_lon)
-    distance_metro = listing.get("distance_metro", distance_city_center * 0.3)
+    distance_city_center = haversine(lat, lon, 39.4699, -0.3763)
 
-    # ── Año construcción y antigüedad ─────────────────────────────────────────
-    year_built   = listing.get("year_built") or listing.get("cadastral_year") or 1980
-    property_age = 2018 - int(year_built)
+    year_built          = listing.get("year_built") or listing.get("cadastral_year") or 1980
+    property_age        = 2018 - int(year_built)
     is_new_construction = int(year_built >= 2013)
 
-    # ── Vector de features (mismo orden que X_train.csv) ─────────────────────
+    # ── Features Open Data (enricher) ────────────────────────────────────────
+    enriched = enrich_single(lat, lon)
+
     features = {
-        "sqm_built":            sqm_built,
-        "rooms":                rooms,
-        "bathrooms":            bathrooms,
-        "has_elevator":         int(listing.get("has_elevator", False) or False),
-        "year_built":           int(year_built),
-        "property_age":         property_age,
-        "is_new_construction":  is_new_construction,
-        "building_floors":      building_floors,
-        "building_units":       building_units,
-        "has_ac":               int(listing.get("has_ac", False) or False),
-        "has_terrace":          int(listing.get("has_terrace", False) or False),
-        "has_parking":          int(listing.get("has_parking", False) or False),
-        "parking_included":     int(listing.get("parking_included", False) or False),
-        "has_storage_room":     int(listing.get("has_storage_room", False) or False),
-        "has_wardrobe":         int(listing.get("has_wardrobe", False) or False),
-        "has_pool":             int(listing.get("has_pool", False) or False),
-        "has_doorman":          int(listing.get("has_doorman", False) or False),
-        "has_garden":           int(listing.get("has_garden", False) or False),
-        "is_duplex":            int(listing.get("is_duplex", False) or False),
-        "is_studio":            int(listing.get("is_studio", False) or False),
-        "is_top_floor":         int(listing.get("is_top_floor", False) or False),
-        "amenity_id":           listing.get("amenity_id", 2),
-        "cadastral_quality":    cadastral_quality,
-        "built_type_1":         int(listing.get("built_type_1", False) or False),
-        "built_type_2":         int(listing.get("built_type_2", False) or False),
-        "built_type_3":         int(listing.get("built_type_3", False) or False),
-        "latitude":             lat,
-        "longitude":            lon,
-        "distance_city_center": distance_city_center,
-        "distance_metro":       distance_metro,
-        "orientation_score":    orientation_score,
-        "floor_num":            floor_num,
-        "sqm_x_quality":        sqm_x_quality,
-        "extras_score":         extras_score,
-        "building_density":     building_density,
-        "bath_room_ratio":      bath_room_ratio,
-        "zone_cluster":         zone_cluster,
-        "zone_price_index":     zone_price_index,
+        "sqm_built":                  sqm_built,
+        "rooms":                      rooms,
+        "bathrooms":                  bathrooms,
+        "has_elevator":               int(listing.get("has_elevator",     False) or False),
+        "year_built":                 int(year_built),
+        "property_age":               property_age,
+        "is_new_construction":        is_new_construction,
+        "building_floors":            building_floors,
+        "building_units":             building_units,
+        "has_ac":                     int(listing.get("has_ac",           False) or False),
+        "has_terrace":                int(listing.get("has_terrace",      False) or False),
+        "has_parking":                int(listing.get("has_parking",      False) or False),
+        "parking_included":           int(listing.get("parking_included", False) or False),
+        "has_storage_room":           int(listing.get("has_storage_room", False) or False),
+        "has_wardrobe":               int(listing.get("has_wardrobe",     False) or False),
+        "has_pool":                   int(listing.get("has_pool",         False) or False),
+        "has_doorman":                int(listing.get("has_doorman",      False) or False),
+        "has_garden":                 int(listing.get("has_garden",       False) or False),
+        "is_duplex":                  int(listing.get("is_duplex",        False) or False),
+        "is_studio":                  int(listing.get("is_studio",        False) or False),
+        "is_top_floor":               int(listing.get("is_top_floor",     False) or False),
+        "amenity_id":                 listing.get("amenity_id", 2),
+        "cadastral_quality":          cadastral_quality,
+        "built_type_1":               int(listing.get("built_type_1",     False) or False),
+        "built_type_2":               int(listing.get("built_type_2",     False) or False),
+        "built_type_3":               int(listing.get("built_type_3",     False) or False),
+        "latitude":                   lat,
+        "longitude":                  lon,
+        "distance_city_center":       distance_city_center,
+        "orientation_score":          orientation_score,
+        # Open Data
+        "dist_transporte_min_m":      enriched["dist_transporte_min_m"],
+        "n_transporte_500m":          enriched["n_transporte_500m"],
+        "n_metro_500m":               enriched["n_metro_500m"],
+        "n_bus_500m":                 enriched["n_bus_500m"],
+        "n_bici_500m":                enriched["n_bici_500m"],
+        "transport_score":            enriched["transport_score"],
+        "dist_colegio_min_m":         enriched["dist_colegio_min_m"],
+        "n_colegios_1km":             enriched["n_colegios_1km"],
+        "n_colegios_publicos_1km":    enriched["n_colegios_publicos_1km"],
+        "n_colegios_concert_1km":     enriched["n_colegios_concert_1km"],
+        "dist_zona_verde_min_m":      enriched["dist_zona_verde_min_m"],
+        "m2_zona_verde_500m":         enriched["m2_zona_verde_500m"],
+        "n_zonas_verdes_500m":        enriched["n_zonas_verdes_500m"],
+        "vul_ind_global":             enriched["vul_ind_global"],
+        "vul_ind_economico":          enriched["vul_ind_economico"],
+        "vul_ind_demografico":        enriched["vul_ind_demografico"],
+        "vul_ind_equipamiento":       enriched["vul_ind_equipamiento"],
+        # Interacción
+        "floor_num":                  floor_num,
+        "sqm_x_quality":              sqm_x_quality,
+        "extras_score":               extras_score,
+        "building_density":           building_density,
+        "bath_room_ratio":            bath_room_ratio,
+        "zone_cluster":               zone_cluster,
+        "zone_price_index":           zone_price_index,
     }
 
     df = pd.DataFrame([features])
 
-    # ── Normalización (mismo scaler que en entrenamiento) ─────────────────────
-    # NOTA: city_Madrid y city_Valencia NO se normalizan (excluidas en feature_engineering)
-    # y tampoco se incluyen aquí porque los modelos son por ciudad
     NUMERIC_COLS = [
         "sqm_built", "rooms", "bathrooms", "property_age",
         "building_floors", "building_units", "amenity_id",
-        "cadastral_quality", "distance_city_center", "distance_metro",
+        "cadastral_quality", "distance_city_center",
         "latitude", "longitude", "orientation_score",
+        "dist_transporte_min_m", "n_transporte_500m", "n_metro_500m",
+        "n_bus_500m", "n_bici_500m", "transport_score",
+        "dist_colegio_min_m", "n_colegios_1km",
+        "n_colegios_publicos_1km", "n_colegios_concert_1km",
+        "dist_zona_verde_min_m", "m2_zona_verde_500m", "n_zonas_verdes_500m",
+        "vul_ind_global", "vul_ind_economico", "vul_ind_demografico", "vul_ind_equipamiento",
         "sqm_x_quality", "extras_score", "building_density",
         "bath_room_ratio", "zone_price_index", "floor_num", "zone_cluster",
     ]

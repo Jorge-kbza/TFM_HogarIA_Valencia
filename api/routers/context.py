@@ -17,8 +17,8 @@ router = APIRouter(tags=["context"])
 
 @router.get("/context")
 def get_location_context(
-    lat: float = Query(..., ge=39.0, le=40.0, description="Latitud (Valencia ~39.47)"),
-    lon: float = Query(..., ge=-1.0, le=0.0, description="Longitud (Valencia ~-0.37)"),
+    lat: float = Query(..., description="Latitud"),
+    lon: float = Query(..., description="Longitud"),
 ):
     """
     Devuelve el contexto geoespacial Open Data para una coordenada.

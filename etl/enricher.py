@@ -249,7 +249,7 @@ def _transport_features(lat: float, lon: float) -> dict:
     # Top 5 paradas más cercanas para el frontend
     top5 = (
         nearby.nsmallest(5, "dist_m")
-        [["tipo", "nombre", "dist_m"]]
+        [["tipo", "nombre", "lat", "lon", "dist_m"]]
         .to_dict(orient="records")
     )
 
@@ -279,7 +279,7 @@ def _education_features(lat: float, lon: float) -> dict:
 
     top5 = (
         nearby.nsmallest(5, "dist_m")
-        [["nombre", "regimen", "dist_m"]]
+        [["nombre", "regimen", "lat", "lon", "dist_m"]]
         .to_dict(orient="records")
     )
 
