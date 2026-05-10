@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from models.explainability import ModelArtifacts
 from api.routers import valuation, anomaly, health
+from api.routers import scrape
 
 
 @asynccontextmanager
@@ -35,6 +36,7 @@ app.include_router(health.router,    prefix="/health")
 app.include_router(valuation.router, prefix="/api/v1")
 app.include_router(anomaly.router,   prefix="/api/v1")
 app.include_router(context.router,   prefix="/api/v1")
+app.include_router(scrape.router, prefix="/api/v1")
 
 if __name__ == "__main__":
     import uvicorn
