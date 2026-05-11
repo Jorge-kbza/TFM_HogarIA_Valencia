@@ -102,6 +102,9 @@ FEATURE_LABELS = {
     "vul_ind_economico":         "vulnerabilidad económica del barrio",
     "vul_ind_demografico":       "vulnerabilidad demográfica del barrio",
     "vul_ind_equipamiento":      "vulnerabilidad de equipamiento del barrio",
+    "n_arboles_protegidos_500m":   "árboles protegidos en 500m",
+    "n_arboles_monumentales_500m": "árboles monumentales en 500m",
+    "dist_arbol_protegido_min_m":  "distancia al árbol protegido más cercano",
 }
 
 
@@ -268,6 +271,9 @@ def prepare_features(listing: dict, city: str, artifacts: ModelArtifacts) -> pd.
         "dist_zona_verde_min_m":      enriched["dist_zona_verde_min_m"],
         "m2_zona_verde_500m":         enriched["m2_zona_verde_500m"],
         "n_zonas_verdes_500m":        enriched["n_zonas_verdes_500m"],
+        "n_arboles_protegidos_500m":   enriched["n_arboles_protegidos_500m"],
+        "n_arboles_monumentales_500m": enriched["n_arboles_monumentales_500m"],
+        "dist_arbol_protegido_min_m":  enriched["dist_arbol_protegido_min_m"],
         "vul_ind_global":             enriched["vul_ind_global"],
         "vul_ind_economico":          enriched["vul_ind_economico"],
         "vul_ind_demografico":        enriched["vul_ind_demografico"],
@@ -284,21 +290,8 @@ def prepare_features(listing: dict, city: str, artifacts: ModelArtifacts) -> pd.
 
     df = pd.DataFrame([features])
 
-    NUMERIC_COLS = [
-        "sqm_built", "rooms", "bathrooms", "property_age",
-        "building_floors", "building_units", "amenity_id",
-        "cadastral_quality", "distance_city_center",
-        "latitude", "longitude", "orientation_score",
-        "dist_transporte_min_m", "n_transporte_500m", "n_metro_500m",
-        "n_bus_500m", "n_bici_500m", "transport_score",
-        "dist_colegio_min_m", "n_colegios_1km",
-        "n_colegios_publicos_1km", "n_colegios_concert_1km",
-        "dist_zona_verde_min_m", "m2_zona_verde_500m", "n_zonas_verdes_500m",
-        "vul_ind_global", "vul_ind_economico", "vul_ind_demografico", "vul_ind_equipamiento",
-        "sqm_x_quality", "extras_score", "building_density",
-        "bath_room_ratio", "zone_price_index", "floor_num", "zone_cluster",
-    ]
-    num_cols = [c for c in NUMERIC_COLS if c in df.columns]
+    # Usar el orden exacto del scaler para evitar errores de feature mismatch
+    num_cols = list(artifacts.scaler.feature_names_in_)
     df[num_cols] = artifacts.scaler.transform(df[num_cols])
 
     return df

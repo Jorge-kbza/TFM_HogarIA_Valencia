@@ -32,6 +32,9 @@ export default function ResultPanel({ result, context }) {
     .slice(0, 8)
     .reverse();
 
+  const arboles = context?.arboles_protegidos?.features;
+
+  
   const barrio = context?.barrio;
   const trans  = context?.transport?.features;
   const edu    = context?.educacion?.features;
@@ -65,7 +68,7 @@ export default function ResultPanel({ result, context }) {
       {trans && (
         <div className="bg-gray-900 rounded-xl p-4 border border-gray-800">
           <p className="text-xs text-gray-400 mb-3 uppercase tracking-wider">Entorno Open Data</p>
-          <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="grid grid-cols-2 gap-2 text-center">
             <div>
               <p className="text-lg font-bold text-blue-400">{trans.n_transporte_500m}</p>
               <p className="text-xs text-gray-400">Paradas 500m</p>
@@ -80,11 +83,16 @@ export default function ResultPanel({ result, context }) {
               </p>
               <p className="text-xs text-gray-400">m² verde 500m</p>
             </div>
+            <div>
+              <p className="text-lg font-bold text-amber-500">{arboles?.n_arboles_protegidos_500m ?? "—"}</p>
+              <p className="text-xs text-gray-400">Árboles prot. 500m</p>
+            </div>
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs text-gray-500">
+          <div className="mt-3 grid grid-cols-2 gap-2 text-center text-xs text-gray-500">
             <span>Metro: {trans.n_metro_500m} · Bus: {trans.n_bus_500m}</span>
             <span>Públicos: {edu?.n_colegios_publicos_1km ?? "—"}</span>
             <span>{verde?.n_zonas_verdes_500m ?? "—"} zonas</span>
+            <span>Monumentales: {arboles?.n_arboles_monumentales_500m ?? "—"}</span>
           </div>
         </div>
       )}

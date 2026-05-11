@@ -71,6 +71,7 @@ NUMERIC_COLS = [
     "vul_ind_economico",
     "vul_ind_demografico",
     "vul_ind_equipamiento",
+    "n_arboles_protegidos_500m", "n_arboles_monumentales_500m", "dist_arbol_protegido_min_m",
 ]
 
 TARGET = "price"

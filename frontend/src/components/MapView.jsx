@@ -32,7 +32,7 @@ function FlyTo({ lat, lon }) {
 }
 
 export default function MapView({ result, context }) {
-  const [layers, setLayers] = useState({ transport: true, education: true, green: true });
+  const [layers, setLayers] = useState({ transport: true, education: true, green: true, trees: true });
 
   const lat = result?.latitude  ?? 39.4699;
   const lon = result?.longitude ?? -0.3763;
@@ -52,6 +52,7 @@ export default function MapView({ result, context }) {
           ["transport", "🚌 Transporte", "bg-blue-600"],
           ["education", "🏫 Colegios",   "bg-purple-600"],
           ["green",     "🌳 Zonas verdes","bg-emerald-600"],
+          ["trees",     "🌲 Árboles prot.","bg-amber-700"],
         ].map(([key, label, color]) => (
           <button
             key={key}
@@ -89,6 +90,18 @@ export default function MapView({ result, context }) {
             </Popup>
           </Marker>
         )}
+
+        {/* Árboles protegidos */}
+        {layers.trees && (context?.arboles_protegidos?.puntos ?? []).map((a, i) => (
+          <CircleMarker
+            key={`a-${i}`}
+            center={[a.lat, a.lon]}
+            radius={6}
+            pathOptions={{ color: "#92400e", fillColor: "#b45309", fillOpacity: 0.85, weight: 1.5 }}
+          >
+            <Popup><span className="text-xs">🌲 {a.especie}<br /><span className="text-gray-500">{a.proteccion}</span></span></Popup>
+          </CircleMarker>
+        ))}
 
         {/* Zonas verdes — centroides de parques cercanos */}
         {layers.green && (context?.zonas_verdes?.puntos ?? []).map((z, i) => (
