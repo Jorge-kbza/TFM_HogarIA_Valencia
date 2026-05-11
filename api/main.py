@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 
-from api.routers import context
+from api.routers import context, explain
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from contextlib import asynccontextmanager
@@ -37,6 +37,7 @@ app.include_router(valuation.router, prefix="/api/v1")
 app.include_router(anomaly.router,   prefix="/api/v1")
 app.include_router(context.router,   prefix="/api/v1")
 app.include_router(scrape.router, prefix="/api/v1")
+app.include_router(explain.router, prefix="/api/v1")  # ← añadir esta línea
 
 if __name__ == "__main__":
     import uvicorn

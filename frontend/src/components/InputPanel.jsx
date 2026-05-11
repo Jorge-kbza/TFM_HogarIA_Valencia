@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { getValuation, getContext, scrapeUrl } from "../services/api";
+import { getValuation, getAnomaly, getContext, scrapeUrl } from "../services/api";
 
 const DEFAULTS = {
   city: "Valencia", announced_price: 150000,
@@ -10,13 +10,16 @@ const DEFAULTS = {
   latitude: 39.4699, longitude: -0.3763,
 };
 
-const LOADING_MSGS = [
+const SCRAPE_MSGS = [
   "Accediendo al anuncio...",
-  "Extrayendo características del inmueble...",
+  "Extrayendo características...",
   "Obteniendo coordenadas...",
+  "Procesando datos...",
   "Casi listo...",
 ];
 
+const inputCls = "w-full bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm text-white focus:outline-none focus:border-emerald-500";
+const checkCls = "w-4 h-4 accent-emerald-500";
 const Field = ({ label, children }) => (
   <div className="flex flex-col gap-1">
     <label className="text-xs text-gray-400">{label}</label>
@@ -24,86 +27,72 @@ const Field = ({ label, children }) => (
   </div>
 );
 
-const inputCls = "bg-gray-800 border border-gray-700 rounded px-2 py-1.5 text-sm text-white focus:outline-none focus:border-emerald-500";
-const checkCls = "w-4 h-4 accent-emerald-500";
-
-export default function InputPanel({ onResult, onLoading, onError }) {
+export default function InputPanel({ onResult, onLoading, onError, loading, error }) {
   const [url,        setUrl]        = useState("");
   const [scraping,   setScraping]   = useState(false);
   const [scrapeMsg,  setScrapeMsg]  = useState("");
-  const [scrapeInfo, setScrapeInfo] = useState(null); // {titulo, barrio, descripcion}
+  const [scrapeInfo, setScrapeInfo] = useState(null);
   const [form,       setForm]       = useState(DEFAULTS);
   const [showForm,   setShowForm]   = useState(false);
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
-  // ── Scraping ──────────────────────────────────────────────────────────────
   const handleScrape = async () => {
     if (!url.trim()) return;
     setScraping(true);
-    setScrapeMsg(LOADING_MSGS[0]);
+    setScrapeMsg(SCRAPE_MSGS[0]);
     onError(null);
-
-    // Rotar mensajes de carga
-    let msgIdx = 0;
-    const interval = setInterval(() => {
-      msgIdx = (msgIdx + 1) % LOADING_MSGS.length;
-      setScrapeMsg(LOADING_MSGS[msgIdx]);
+    let idx = 0;
+    const iv = setInterval(() => {
+      idx = (idx + 1) % SCRAPE_MSGS.length;
+      setScrapeMsg(SCRAPE_MSGS[idx]);
     }, 4000);
-
     try {
       const data = await scrapeUrl(url.trim());
-      clearInterval(interval);
-
+      clearInterval(iv);
       if (data?.valuation_payload) {
-        // Rellenar formulario con datos scrapeados
         const p = data.valuation_payload;
         setForm({
-          city:             p.city            ?? "Valencia",
-          announced_price:  p.announced_price ?? 150000,
-          sqm_built:        p.sqm_built       ?? 90,
-          rooms:            p.rooms           ?? 3,
-          bathrooms:        p.bathrooms       ?? 2,
-          floor:            p.floor           ?? "Bajo",
-          has_elevator:     p.has_elevator    ?? false,
-          has_ac:           p.has_ac          ?? false,
-          has_terrace:      p.has_terrace     ?? false,
-          has_parking:      p.has_parking     ?? false,
-          has_pool:         p.has_pool        ?? false,
-          has_doorman:      p.has_doorman     ?? false,
-          has_garden:       p.has_garden      ?? false,
-          has_storage_room: p.has_storage_room ?? false,
-          has_wardrobe:     p.has_wardrobe    ?? false,
-          is_duplex:        p.is_duplex       ?? false,
-          is_studio:        p.is_studio       ?? false,
-          is_top_floor:     p.is_top_floor    ?? false,
-          latitude:         p.latitude        ?? 39.4699,
-          longitude:        p.longitude       ?? -0.3763,
-          amenity_id:       p.amenity_id      ?? 2,
+          city:              p.city              ?? "Valencia",
+          announced_price:   p.announced_price   ?? 150000,
+          sqm_built:         p.sqm_built         ?? 90,
+          rooms:             p.rooms             ?? 3,
+          bathrooms:         p.bathrooms         ?? 2,
+          floor:             p.floor             ?? "Bajo",
+          has_elevator:      p.has_elevator      ?? false,
+          has_ac:            p.has_ac            ?? false,
+          has_terrace:       p.has_terrace       ?? false,
+          has_parking:       p.has_parking       ?? false,
+          has_pool:          p.has_pool          ?? false,
+          has_doorman:       p.has_doorman       ?? false,
+          has_garden:        p.has_garden        ?? false,
+          has_storage_room:  p.has_storage_room  ?? false,
+          has_wardrobe:      p.has_wardrobe      ?? false,
+          is_duplex:         p.is_duplex         ?? false,
+          is_studio:         p.is_studio         ?? false,
+          is_top_floor:      p.is_top_floor      ?? false,
+          latitude:          p.latitude          ?? 39.4699,
+          longitude:         p.longitude         ?? -0.3763,
+          amenity_id:        p.amenity_id        ?? 2,
           cadastral_quality: p.cadastral_quality ?? 5,
-          built_type_1:     p.built_type_1    ?? false,
-          built_type_2:     p.built_type_2    ?? false,
-          built_type_3:     p.built_type_3    ?? false,
+          built_type_1:      p.built_type_1      ?? false,
+          built_type_2:      p.built_type_2      ?? false,
+          built_type_3:      p.built_type_3      ?? false,
           orientation_south: p.orientation_south ?? false,
           orientation_north: p.orientation_north ?? false,
           orientation_east:  p.orientation_east  ?? false,
           orientation_west:  p.orientation_west  ?? false,
           parking_included:  p.parking_included  ?? false,
         });
-        setScrapeInfo({
-          titulo:      data.titulo      ?? "",
-          barrio:      data.barrio      ?? "",
-          descripcion: data.descripcion ?? "",
-        });
+        setScrapeInfo({ titulo: data.titulo ?? "", barrio: data.barrio ?? "", descripcion: data.descripcion ?? "" });
         setShowForm(true);
       } else {
-        // Scraper falló — mostrar formulario vacío con aviso
         setForm(DEFAULTS);
         setShowForm(true);
-        onError("No se pudo extraer el anuncio automáticamente. Rellena los datos manualmente.");
+        onError("No se pudo extraer el anuncio. Rellena los datos manualmente.");
       }
     } catch {
-      clearInterval(interval);
+      clearInterval(iv);
       setForm(DEFAULTS);
       setShowForm(true);
       onError("Error al acceder al anuncio. Rellena los datos manualmente.");
@@ -113,19 +102,23 @@ export default function InputPanel({ onResult, onLoading, onError }) {
     }
   };
 
-  // ── Análisis ──────────────────────────────────────────────────────────────
   const handleSubmit = async () => {
     onLoading(true);
     onError(null);
     try {
-      const [valuation, ctx] = await Promise.all([
+      const [valuation, anomaly, context] = await Promise.all([
         getValuation(form),
+        getAnomaly(form),
         getContext(form.latitude, form.longitude),
       ]);
-      onResult(
-        { ...valuation, latitude: form.latitude, longitude: form.longitude, _scrapeInfo: scrapeInfo },
-        ctx
-      );
+      onResult({
+        valuation,
+        anomaly,
+        context,
+        scrapeInfo,
+        latitude:  form.latitude,
+        longitude: form.longitude,
+      });
     } catch (e) {
       const detail = e?.response?.data?.detail;
       const msg = Array.isArray(detail)
@@ -140,11 +133,9 @@ export default function InputPanel({ onResult, onLoading, onError }) {
   return (
     <div className="p-4 flex flex-col gap-4">
 
-      {/* ── URL scraper ── */}
+      {/* URL */}
       <div className="flex flex-col gap-2">
-        <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold">
-          Analizar anuncio de Idealista
-        </p>
+        <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold">Analizar anuncio</p>
         <div className="flex gap-2">
           <input
             type="text"
@@ -162,16 +153,11 @@ export default function InputPanel({ onResult, onLoading, onError }) {
             {scraping ? "..." : "Obtener"}
           </button>
         </div>
-
-        {/* Mensaje de carga del scraper */}
         {scraping && (
-          <div className="flex items-center gap-2 text-xs text-emerald-400 py-2">
-            <span className="animate-spin">⏳</span>
-            <span>{scrapeMsg}</span>
+          <div className="flex items-center gap-2 text-xs text-emerald-400">
+            <span className="animate-spin">⏳</span>{scrapeMsg}
           </div>
         )}
-
-        {/* Info del anuncio scrapeado */}
         {scrapeInfo && !scraping && (
           <div className="bg-gray-800 rounded p-2 border border-gray-700">
             <p className="text-xs font-semibold text-white truncate">{scrapeInfo.titulo}</p>
@@ -180,21 +166,16 @@ export default function InputPanel({ onResult, onLoading, onError }) {
         )}
       </div>
 
-      {/* ── Formulario (siempre visible pero colapsable) ── */}
-      <div>
-        <button
-          onClick={() => setShowForm(v => !v)}
-          className="text-xs text-gray-500 hover:text-gray-300 transition-colors flex items-center gap-1"
-        >
-          {showForm ? "▾" : "▸"} {scrapeInfo ? "Revisar datos extraídos" : "Introducir datos manualmente"}
-        </button>
-      </div>
+      {/* Toggle formulario */}
+      <button
+        onClick={() => setShowForm(v => !v)}
+        className="text-xs text-gray-500 hover:text-gray-300 transition-colors flex items-center gap-1 self-start"
+      >
+        {showForm ? "▾" : "▸"} {scrapeInfo ? "Revisar datos extraídos" : "Introducir datos manualmente"}
+      </button>
 
       {showForm && (
         <>
-          <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold -mb-2">
-            Datos del inmueble
-          </p>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Precio anunciado (€)">
               <input type="number" className={inputCls} value={form.announced_price}
@@ -230,7 +211,6 @@ export default function InputPanel({ onResult, onLoading, onError }) {
                 onChange={e => set("longitude", +e.target.value)} />
             </Field>
           </div>
-
           <div className="grid grid-cols-2 gap-2">
             {[
               ["Ascensor",    "has_elevator"],
@@ -253,12 +233,16 @@ export default function InputPanel({ onResult, onLoading, onError }) {
         </>
       )}
 
+      {error && (
+        <div className="p-3 bg-red-900/40 border border-red-700 rounded text-xs text-red-300">{error}</div>
+      )}
+
       <button
         onClick={handleSubmit}
-        disabled={scraping}
-        className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 disabled:opacity-40 rounded font-semibold text-sm transition-colors"
+        disabled={loading || scraping}
+        className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 rounded font-semibold text-sm transition-colors"
       >
-        Analizar inmueble
+        {loading ? "⏳ Analizando..." : "Analizar inmueble"}
       </button>
     </div>
   );
