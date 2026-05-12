@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { streamExplain } from "../services/api";
 import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 export default function ChatPanel({ analysis }) {
   const [history,  setHistory]  = useState([]);
@@ -8,9 +9,27 @@ export default function ChatPanel({ analysis }) {
   const [loading,  setLoading]  = useState(false);
   const bottomRef = useRef(null);
 
-  // Resetear chat cuando cambia el análisis
+  // Generar explicación inicial cuando llega un nuevo análisis
   useEffect(() => {
+    if (!analysis) return;
     setHistory([]);
+    setLoading(true);
+    setHistory([{ role: "assistant", content: "" }]);
+    streamExplain({
+      valuation:   analysis.valuation,
+      anomaly:     analysis.anomaly,
+      context:     analysis.context,
+      scrape_info: analysis.scrapeInfo,
+      is_first:    true,
+      history:     [],
+      message:     "",
+    }, chunk => {
+      setHistory(h => {
+        const updated = [...h];
+        updated[0] = { role: "assistant", content: updated[0].content + chunk };
+        return updated;
+      });
+    }).finally(() => setLoading(false));
   }, [analysis]);
 
   useEffect(() => {

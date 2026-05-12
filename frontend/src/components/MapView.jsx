@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap, useMapEvents } from "react-leaflet";
 import L from "leaflet";
 
 delete L.Icon.Default.prototype._getIconUrl;
@@ -17,6 +17,18 @@ const HOME_ICON = new L.Icon({
 
 const LAYER_COLORS = { emt: "#3b82f6", fgv: "#8b5cf6", valenbisi: "#f59e0b" };
 
+function LocationPicker({ active, onPick }) {
+  const map = useMapEvents({
+    click(e) {
+      if (active) onPick(e.latlng.lat, e.latlng.lng);
+    },
+  });
+  useEffect(() => {
+    map.getContainer().style.cursor = active ? "crosshair" : "";
+  }, [active, map]);
+  return null;
+}
+
 function FlyTo({ lat, lon }) {
   const map = useMap();
   useEffect(() => { if (lat && lon) map.flyTo([lat, lon], 15, { duration: 1.2 }); }, [lat, lon]);
@@ -30,7 +42,7 @@ const LAYERS = [
   ["trees",     "🌲 Árboles prot.", "bg-amber-700"],
 ];
 
-export default function MapView({ analysis }) {
+export default function MapView({ analysis, pickingLocation, onLocationPicked }) {
   const [layers, setLayers] = useState({ transport: true, education: true, green: true, trees: true });
   const toggleLayer = k => setLayers(l => ({ ...l, [k]: !l[k] }));
 
@@ -63,6 +75,7 @@ export default function MapView({ analysis }) {
           attribution='&copy; <a href="https://carto.com/">CARTO</a>'
         />
 
+        <LocationPicker active={pickingLocation} onPick={onLocationPicked} />
         {analysis && <FlyTo lat={lat} lon={lon} />}
 
         {/* Pin inmueble */}
