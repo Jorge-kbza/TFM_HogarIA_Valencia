@@ -25,7 +25,7 @@ VALID_PAYLOAD = {
     "is_studio":         False,
     "is_top_floor":      False,
     "year_built":        1995,
-    "floor":             "3ª",
+    "floor_num":             3,
     "building_floors":   8,
     "building_units":    40,
     "amenity_id":        2,
