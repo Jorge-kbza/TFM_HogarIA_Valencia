@@ -25,6 +25,8 @@ jobs:
           pip install pytest httpx
 
       - name: Ejectar test
+        env:
+          OPENAI_API_KEY: sk-fake-key-for-testing
         run: |
           cd api
           pytest tests/ -v
