@@ -1,27 +1,17 @@
-# Entorno
-.env
-venv/
-.venv/
-
 # Python
+.venv/
 __pycache__/
 *.pyc
 *.pyo
-*.pyd
-*.egg-info/
-.pytest_cache/
+.env
 
-# Datos — nunca subas los CSVs ni los modelos pkl al repo
-data/processed/
+# Datos pesados (no van a GitHub, se copian al VPS aparte)
 data/models/
 
-# Logs
-logs/
+# Frontend build (se genera en el VPS)
+frontend/dist/
+frontend/node_modules/
 
-# IDE
+# IDEs
 .vscode/
 .idea/
-
-# Otros
-github-r/
-.R*

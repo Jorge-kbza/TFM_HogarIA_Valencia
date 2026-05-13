@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const BASE        = import.meta.env.VITE_API_URL  || "http://localhost:8000";
-const SCRAPE_BASE = import.meta.env.VITE_SCRAPE_URL || "http://161.97.160.212:8000";
+const SCRAPE_BASE = import.meta.env.VITE_SCRAPE_URL || "http://localhost:8001";
 
 const api       = axios.create({ baseURL: BASE,        timeout: 60000 });
 const scrapeApi = axios.create({ baseURL: SCRAPE_BASE, timeout: 60000 });
