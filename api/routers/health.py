@@ -4,4 +4,4 @@ router = APIRouter()
 
 @router.get("/")
 async def health():
-    return {"status": "ok", "service": "HouseWise AI"}
+    return {"status": "ok", "service": "HogarIA Valencia"}
