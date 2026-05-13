@@ -14,3 +14,93 @@
 2026-05-13 17:40:55.840 | INFO     | models.explainability:__init__:133 - Modelo Valencia cargado
 2026-05-13 17:40:56.060 | INFO     | models.explainability:__init__:148 - SHAP explainer Valencia inicializado
 2026-05-13 17:40:56.061 | SUCCESS  | models.explainability:__init__:150 - Todos los artefactos cargados correctamente
+2026-05-13 18:38:22.460 | INFO     | models.explainability:__init__:121 - Cargando artefactos del modelo...
+2026-05-13 18:38:22.506 | INFO     | models.explainability:__init__:133 - Modelo Valencia cargado
+2026-05-13 18:38:22.720 | INFO     | models.explainability:__init__:148 - SHAP explainer Valencia inicializado
+2026-05-13 18:38:22.720 | SUCCESS  | models.explainability:__init__:150 - Todos los artefactos cargados correctamente
+2026-05-13 18:38:54.938 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 3,170 €/m² (916,112 € total)
+2026-05-13 18:38:54.938 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+63.2%)
+2026-05-13 18:41:09.587 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 4,747 €/m² (403,508 € total)
+2026-05-13 18:41:09.588 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+15.2%)
+2026-05-13 18:42:48.481 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 4,747 €/m² (403,508 € total)
+2026-05-13 18:42:48.482 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+15.2%)
+2026-05-13 18:45:14.476 | INFO     | models.explainability:__init__:121 - Cargando artefactos del modelo...
+2026-05-13 18:45:14.514 | INFO     | models.explainability:__init__:133 - Modelo Valencia cargado
+2026-05-13 18:45:14.745 | INFO     | models.explainability:__init__:148 - SHAP explainer Valencia inicializado
+2026-05-13 18:45:14.745 | SUCCESS  | models.explainability:__init__:150 - Todos los artefactos cargados correctamente
+2026-05-13 18:45:21.313 | INFO     | models.explainability:__init__:121 - Cargando artefactos del modelo...
+2026-05-13 18:45:21.365 | INFO     | models.explainability:__init__:133 - Modelo Valencia cargado
+2026-05-13 18:45:21.587 | INFO     | models.explainability:__init__:148 - SHAP explainer Valencia inicializado
+2026-05-13 18:45:21.587 | SUCCESS  | models.explainability:__init__:150 - Todos los artefactos cargados correctamente
+2026-05-13 18:45:25.933 | INFO     | models.explainability:__init__:121 - Cargando artefactos del modelo...
+2026-05-13 18:45:25.965 | INFO     | models.explainability:__init__:133 - Modelo Valencia cargado
+2026-05-13 18:45:26.174 | INFO     | models.explainability:__init__:148 - SHAP explainer Valencia inicializado
+2026-05-13 18:45:26.174 | SUCCESS  | models.explainability:__init__:150 - Todos los artefactos cargados correctamente
+2026-05-13 18:45:37.569 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 4,747 €/m² (403,508 € total)
+2026-05-13 18:45:37.569 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+15.2%)
+2026-05-13 19:05:54.502 | INFO     | models.explainability:__init__:121 - Cargando artefactos del modelo...
+2026-05-13 19:05:54.603 | INFO     | models.explainability:__init__:133 - Modelo Valencia cargado
+2026-05-13 19:05:54.850 | INFO     | models.explainability:__init__:148 - SHAP explainer Valencia inicializado
+2026-05-13 19:05:54.850 | SUCCESS  | models.explainability:__init__:150 - Todos los artefactos cargados correctamente
+2026-05-13 19:10:21.323 | INFO     | models.explainability:__init__:121 - Cargando artefactos del modelo...
+2026-05-13 19:10:21.359 | INFO     | models.explainability:__init__:133 - Modelo Valencia cargado
+2026-05-13 19:10:21.583 | INFO     | models.explainability:__init__:148 - SHAP explainer Valencia inicializado
+2026-05-13 19:10:21.583 | SUCCESS  | models.explainability:__init__:150 - Todos los artefactos cargados correctamente
+2026-05-13 19:10:30.005 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 3,125 €/m² (262,514 € total)
+2026-05-13 19:10:30.005 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+134.3%)
+2026-05-13 19:11:36.767 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 4,747 €/m² (403,508 € total)
+2026-05-13 19:11:36.771 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+15.2%)
+2026-05-13 19:11:42.376 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 3,802 €/m² (1,171,121 € total)
+2026-05-13 19:11:42.376 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+40.9%)
+2026-05-13 19:11:52.538 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 3,125 €/m² (262,514 € total)
+2026-05-13 19:11:52.538 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+134.3%)
+2026-05-13 19:12:01.225 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 5,137 €/m² (436,636 € total)
+2026-05-13 19:12:01.225 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: precio_justo (+6.5%)
+2026-05-13 19:12:10.402 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 3,700 €/m² (695,522 € total)
+2026-05-13 19:12:10.402 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+12.9%)
+2026-05-13 19:12:21.520 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 3,937 €/m² (905,547 € total)
+2026-05-13 19:12:21.520 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+54.6%)
+2026-05-13 19:12:27.938 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 3,144 €/m² (927,589 € total)
+2026-05-13 19:12:27.938 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+45.5%)
+2026-05-13 19:12:31.230 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 6,560 €/m² (938,094 € total)
+2026-05-13 19:12:31.231 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+86.5%)
+2026-05-13 19:12:35.553 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 2,671 €/m² (392,648 € total)
+2026-05-13 19:12:35.554 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+64.3%)
+2026-05-13 19:12:42.948 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 5,180 €/m² (740,798 € total)
+2026-05-13 19:12:42.948 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+89.0%)
+2026-05-13 19:12:46.373 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 6,360 €/m² (1,303,867 € total)
+2026-05-13 19:12:46.376 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+126.2%)
+2026-05-13 19:13:04.338 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 4,423 €/m² (353,820 € total)
+2026-05-13 19:13:04.338 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+24.4%)
+2026-05-13 19:13:09.152 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 3,578 €/m² (314,903 € total)
+2026-05-13 19:13:09.152 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+22.3%)
+2026-05-13 19:13:13.334 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 2,314 €/m² (337,874 € total)
+2026-05-13 19:13:13.334 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+89.1%)
+2026-05-13 19:13:24.525 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 3,367 €/m² (649,745 € total)
+2026-05-13 19:13:24.529 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+32.4%)
+2026-05-13 19:13:28.082 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 4,433 €/m² (1,010,747 € total)
+2026-05-13 19:13:28.082 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+13.8%)
+2026-05-13 19:13:36.445 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 5,978 €/m² (597,781 € total)
+2026-05-13 19:13:36.445 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+32.2%)
+2026-05-13 19:13:39.301 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 3,102 €/m² (533,602 € total)
+2026-05-13 19:13:39.302 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+30.2%)
+2026-05-13 19:13:43.617 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 3,102 €/m² (533,602 € total)
+2026-05-13 19:13:43.617 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+30.2%)
+2026-05-13 19:13:46.832 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 2,545 €/m² (374,169 € total)
+2026-05-13 19:13:46.832 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+28.3%)
+2026-05-13 19:14:01.319 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 3,125 €/m² (262,514 € total)
+2026-05-13 19:14:01.320 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+134.3%)
+2026-05-13 19:14:04.073 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 5,137 €/m² (436,636 € total)
+2026-05-13 19:14:04.073 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: precio_justo (+6.5%)
+2026-05-13 19:36:27.366 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 3,170 €/m² (916,112 € total)
+2026-05-13 19:36:27.366 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+63.2%)
+2026-05-13 19:37:06.136 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 5,137 €/m² (436,636 € total)
+2026-05-13 19:37:06.136 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: precio_justo (+6.5%)
+2026-05-13 19:44:10.040 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 5,491 €/m² (466,733 € total)
+2026-05-13 19:44:10.040 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: precio_justo (-0.4%)
+2026-05-13 19:51:27.992 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 4,671 €/m² (420,420 € total)
+2026-05-13 19:51:27.992 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: ganga (-64.3%)
+2026-05-13 19:55:06.492 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 4,473 €/m² (402,550 € total)
+2026-05-13 19:55:06.492 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: ganga (-62.7%)
+2026-05-13 20:02:46.044 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 3,170 €/m² (916,112 € total)
+2026-05-13 20:02:46.045 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+63.2%)

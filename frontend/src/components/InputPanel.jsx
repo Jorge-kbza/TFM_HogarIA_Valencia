@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { getValuation, getAnomaly, getContext, scrapeUrl } from "../services/api";
+import { EXAMPLES } from "../data/examples";
 
 const DEFAULTS = {
   city: "Valencia", announced_price: 150000,
@@ -41,7 +42,8 @@ export default function InputPanel({ onResult, onLoading, onError, loading, erro
   const [showForm,     setShowForm]     = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
-  // Aplicar ubicación seleccionada en el mapa
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
   useEffect(() => {
     if (pickedLocation) {
       set("latitude",  pickedLocation.lat);
@@ -49,8 +51,6 @@ export default function InputPanel({ onResult, onLoading, onError, loading, erro
       setShowForm(true);
     }
   }, [pickedLocation]);
-
-  const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
   const handleScrape = async () => {
     if (!url.trim()) return;
@@ -209,15 +209,13 @@ export default function InputPanel({ onResult, onLoading, onError, loading, erro
                 onChange={e => set("year_built", +e.target.value)} />
             </Field>
             <Field label="Ubicación">
-              <div className="flex gap-2 items-center">
-                <button onClick={onPickLocation} type="button"
-                  className={`flex-1 px-2 py-1.5 rounded text-xs font-semibold border transition-colors
-                    ${pickingLocation
-                      ? "bg-emerald-700 border-emerald-500 text-white animate-pulse"
-                      : "bg-gray-700 border-gray-600 text-gray-300 hover:bg-gray-600"}`}>
-                  {pickingLocation ? "📍 Seleccionando..." : "📍 Seleccionar en mapa"}
-                </button>
-              </div>
+              <button onClick={onPickLocation} type="button"
+                className={`w-full px-2 py-1.5 rounded text-xs font-semibold border transition-colors
+                  ${pickingLocation
+                    ? "bg-emerald-700 border-emerald-500 text-white animate-pulse"
+                    : "bg-gray-700 border-gray-600 text-gray-300 hover:bg-gray-600"}`}>
+                {pickingLocation ? "📍 Seleccionando..." : "📍 Seleccionar en mapa"}
+              </button>
               {form.latitude && form.longitude && (
                 <p className="text-xs text-gray-500 mt-1">
                   {form.latitude.toFixed(5)}, {form.longitude.toFixed(5)}
@@ -308,6 +306,28 @@ export default function InputPanel({ onResult, onLoading, onError, loading, erro
         className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 rounded font-semibold text-sm transition-colors">
         {loading ? "⏳ Analizando..." : "Analizar inmueble"}
       </button>
+
+      {/* Ejemplos */}
+      <div className="flex flex-col gap-2">
+        <p className="text-xs text-gray-500 uppercase tracking-wider font-semibold">
+          Ejemplos — clic para cargar
+        </p>
+        <div className="flex flex-col gap-1.5 max-h-64 overflow-y-auto pr-1">
+          {EXAMPLES.map((ex, i) => (
+            <button key={i}
+              onClick={() => { setForm(ex.form); setShowForm(true); setShowAdvanced(false); }}
+              className="text-left px-3 py-2 bg-gray-800 hover:bg-gray-700 border border-gray-700 hover:border-emerald-600 rounded-lg transition-colors">
+              <p className="text-xs font-semibold text-white truncate">{ex.titulo}</p>
+              <div className="flex items-center justify-between mt-0.5">
+                <p className="text-xs text-gray-400 truncate">{ex.barrio}</p>
+                <p className="text-xs text-emerald-400 font-semibold ml-2 whitespace-nowrap">
+                  {new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(ex.form.announced_price)}
+                </p>
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
 
     </div>
   );

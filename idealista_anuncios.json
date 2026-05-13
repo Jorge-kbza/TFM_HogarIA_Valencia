@@ -694,37 +694,5 @@
     "certificado_energetico": null,
     "referencia": "111271868",
     "ubicacion": null
-  },
-  {
-    "url": "https://www.idealista.com/inmueble/110904557/",
-    "titulo": null,
-    "precio": null,
-    "habitaciones": null,
-    "banos": null,
-    "metros": null,
-    "planta": null,
-    "barrio": "",
-    "descripcion": null,
-    "extras": [],
-    "precio_m2": null,
-    "certificado_energetico": null,
-    "referencia": "110904557",
-    "ubicacion": null
-  },
-  {
-    "url": "https://www.idealista.com/inmueble/106096291/",
-    "titulo": null,
-    "precio": null,
-    "habitaciones": null,
-    "banos": null,
-    "metros": null,
-    "planta": null,
-    "barrio": "",
-    "descripcion": null,
-    "extras": [],
-    "precio_m2": null,
-    "certificado_energetico": null,
-    "referencia": "106096291",
-    "ubicacion": null
   }
 ]
