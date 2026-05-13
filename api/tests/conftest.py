@@ -11,8 +11,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 NUM_COLS = [
     "sqm_built", "rooms", "bathrooms", "floor_num", "property_age",
     "building_floors", "building_units", "bath_room_ratio", "building_density",
-    "extras_score", "amenity_id", "cadastral_quality", "distance_metro",
-    "distance_city_center", "zone_price_index", "sqm_x_quality", "orientation_score",
+    "extras_score", "amenity_id", "cadastral_quality", "distance_city_center",
+    "orientation_score", "sqm_x_quality", "zone_price_index",
+    "dist_transporte_min_m", "n_transporte_500m", "n_metro_500m",
+    "n_bus_500m", "n_bici_500m", "transport_score",
+    "dist_colegio_min_m", "n_colegios_1km", "n_colegios_publicos_1km",
+    "n_colegios_concert_1km", "dist_zona_verde_min_m", "m2_zona_verde_500m",
+    "n_zonas_verdes_500m", "n_arboles_protegidos_500m", "n_arboles_monumentales_500m",
+    "dist_arbol_protegido_min_m", "vul_ind_global", "vul_ind_economico",
+    "vul_ind_demografico", "vul_ind_equipamiento",
 ]
 
 @pytest.fixture(autouse=True)
