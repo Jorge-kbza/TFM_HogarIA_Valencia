@@ -26,6 +26,7 @@ jobs:
       - name: Ejecutar test
         env:
           OPENAI_API_KEY: sk-fake-key-for-testing
+          GROQ_API_KEY: fake-groq-key-for-tests 
           PYTHONPATH: ${{ github.workspace }}
         run: |
           cd api
