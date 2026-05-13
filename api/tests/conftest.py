@@ -28,7 +28,7 @@ def mock_model_artifacts():
     mock.scaler.feature_names_in_ = NUM_COLS
     mock.scaler.transform.return_value = np.zeros((1, len(NUM_COLS)))
     mock.models = {"Valencia": MagicMock()}
-    mock.models["valencia"].predict.return_value = np.array([2500.0])
+    mock.models["Valencia"].predict.return_value = np.array([2500.0])
 
     mock_iso = MagicMock()
     mock_iso.predict.return_value = np.array([1])
