@@ -1,0 +1,16 @@
+2026-05-13 17:25:32.961 | INFO     | models.explainability:__init__:121 - Cargando artefactos del modelo...
+2026-05-13 17:25:33.078 | INFO     | models.explainability:__init__:133 - Modelo Valencia cargado
+2026-05-13 17:25:33.381 | INFO     | models.explainability:__init__:148 - SHAP explainer Valencia inicializado
+2026-05-13 17:25:33.381 | SUCCESS  | models.explainability:__init__:150 - Todos los artefactos cargados correctamente
+2026-05-13 17:30:18.412 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 3,897 €/m² (350,770 € total)
+2026-05-13 17:30:18.412 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+42.5%)
+2026-05-13 17:31:45.096 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 4,317 €/m² (388,538 € total)
+2026-05-13 17:31:45.096 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+28.7%)
+2026-05-13 17:40:43.944 | INFO     | models.explainability:__init__:121 - Cargando artefactos del modelo...
+2026-05-13 17:40:43.976 | INFO     | models.explainability:__init__:133 - Modelo Valencia cargado
+2026-05-13 17:40:44.188 | INFO     | models.explainability:__init__:148 - SHAP explainer Valencia inicializado
+2026-05-13 17:40:44.188 | SUCCESS  | models.explainability:__init__:150 - Todos los artefactos cargados correctamente
+2026-05-13 17:40:55.808 | INFO     | models.explainability:__init__:121 - Cargando artefactos del modelo...
+2026-05-13 17:40:55.840 | INFO     | models.explainability:__init__:133 - Modelo Valencia cargado
+2026-05-13 17:40:56.060 | INFO     | models.explainability:__init__:148 - SHAP explainer Valencia inicializado
+2026-05-13 17:40:56.061 | SUCCESS  | models.explainability:__init__:150 - Todos los artefactos cargados correctamente

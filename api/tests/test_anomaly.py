@@ -4,7 +4,7 @@ from api.main import app
 client = TestClient(app)
 
 VALID_PAYLOAD = {
-    "city":              "Madrid",
+    "city":              "Valencia",
     "announced_price":   350_000,
     "sqm_built":         80,
     "rooms":             3,

@@ -3,9 +3,9 @@ from api.main import app
 
 client = TestClient(app)
 
-# Payload de prueba — piso realista en Madrid
+# Payload de prueba — piso realista en Valencia
 VALID_PAYLOAD = {
-    "city":              "Madrid",
+    "city":              "Valencia",
     "announced_price":   350_000,
     "sqm_built":         80,
     "rooms":             3,
