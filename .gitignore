@@ -3,7 +3,9 @@
 __pycache__/
 *.pyc
 *.pyo
+*.log
 .env
+.env.*
 
 # Datos pesados (no van a GitHub, se copian al VPS aparte)
 data/models/
