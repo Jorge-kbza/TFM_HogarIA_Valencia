@@ -37,7 +37,7 @@ export default function App() {
         <div className="flex flex-col w-full h-full border-r border-gray-800 bg-gray-950 overflow-hidden">
 
           <header className="px-5 py-3 border-b border-gray-800 bg-gray-900 flex-shrink-0">
-            <h1 className="text-lg font-bold text-emerald-400">HogarIA Valencia</h1>
+            <h1 className="text-lg font-bold text-emerald-400">InmovalorIA Valencia</h1>
             <p className="text-xs text-gray-400">Valoración inmobiliaria con IA explicable</p>
           </header>
 
