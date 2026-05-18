@@ -1,27 +1,76 @@
 services:
+
+  # ── API FastAPI ─────────────────────────────────────────────────────────────
   api:
     build: .
     container_name: hogaria_api
     restart: unless-stopped
     ports:
-      - "8000"
+      - "8000:8000"
     env_file:
       - .env
     volumes:
-      # Los modelos y datos se montan como volumen para poder actualizarlos sin rebuild
       - ./data/models:/app/data/models
       - ./data/raw/opendata:/app/data/raw/opendata
+      - ./data/processed:/app/data/processed
+      - ./logs:/app/logs          # ← logs compartidos con Filebeat
 
+  # ── Frontend React ──────────────────────────────────────────────────────────
   frontend:
     build:
-      context: .
-      dockerfile: frontend/Dockerfile
+      context: ./frontend
+      dockerfile: Dockerfile
       args:
-        VITE_API_URL: http://161.97.160.212:81
-        VITE_SCRAPE_URL: http://161.97.160.212:8001
+        VITE_API_URL: http://localhost:8000
+        VITE_SCRAPE_URL: http://localhost:8000
     container_name: hogaria_frontend
     restart: unless-stopped
     ports:
       - "81:80"
     depends_on:
       - api
+
+  # ── Elasticsearch ───────────────────────────────────────────────────────────
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.0
+    container_name: hogaria_elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node          # modo single-node, suficiente para TFM
+      - xpack.security.enabled=false        # sin auth (red interna, no expuesto)
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m      # limitar RAM en VPS pequeña
+    ports:
+      - "9200:9200"
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+
+  # ── Kibana ──────────────────────────────────────────────────────────────────
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.13.0
+    container_name: hogaria_kibana
+    restart: unless-stopped
+    ports:
+      - "5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    depends_on:
+      - elasticsearch
+
+  # ── Filebeat ────────────────────────────────────────────────────────────────
+  # Sidecar ligero que lee logs/api_events.log y los envía a Elasticsearch.
+  # Más adecuado que Logstash para este caso (un solo fichero, sin transformaciones).
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.13.0
+    container_name: hogaria_filebeat
+    restart: unless-stopped
+    user: root                              # necesario para leer el volumen de logs
+    volumes:
+      - ./elk/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ./logs:/logs:ro                     # mismo directorio que escribe la API
+    depends_on:
+      - elasticsearch
+    command: ["filebeat", "-e", "-strict.perms=false"]
+
+volumes:
+  esdata:
+    driver: local

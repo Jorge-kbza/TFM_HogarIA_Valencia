@@ -6,11 +6,13 @@ __pycache__/
 *.log
 .env
 .env.*
-/logs
+/logs/
+docker-compose.yml
 
 # Datos pesados (no van a GitHub, se copian al VPS aparte)
 data/models/
-data/processed
+data/processed/
+*.csv
 
 # Frontend build (se genera en el VPS)
 frontend/dist/
@@ -19,3 +21,8 @@ frontend/node_modules/
 # IDEs
 .vscode/
 .idea/
+data/processed/listings_clean.csv
+data/processed/X_train.csv
+data/processed/y_train.csv
+data/processed/y_test.csv
+data/processed/X_test.csv

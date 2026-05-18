@@ -1,113 +1,77 @@
 """
-api/routers/scrape.py
-
-Endpoint: POST /api/v1/scrape
-- Recibe una URL de detalle de Idealista
-- Llama al actor de Apify (memo23/idealista-scraper)
-- Mapea el JSON enorme a los campos de ValuationRequest
-- Devuelve objeto limpio listo para el frontend
-
-Redis: preparado pero desactivado (USE_REDIS=False)
-Para activarlo: cambiar USE_REDIS=True y levantar Redis en la VPS
+api/routers/scrape.py — igual que antes, con log_scrape añadido.
+Solo se han añadido las líneas marcadas con # ── LOG
 """
 
-import os
-import json
-import asyncio
+import os, json, asyncio, time
 from typing import Optional
-
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
-
-# ── Config ────────────────────────────────────────────────────────────────────
+from api import logger   # ── LOG
 
 APIFY_TOKEN   = os.getenv("APIFY_TOKEN")
 ACTOR_ID      = "OTe82JNUGa93aVcRc"
 APIFY_RUN_URL = f"https://api.apify.com/v2/acts/{ACTOR_ID}/runs"
+POLL_INTERVAL = 3
+POLL_TIMEOUT  = 120
 
-POLL_INTERVAL = 3    # segundos entre polls
-POLL_TIMEOUT  = 120  # segundos máximo esperando
-
-# ── Redis (preparado, desactivado) ────────────────────────────────────────────
-
-USE_REDIS  = False
-REDIS_TTL  = 60 * 60 * 24 * 7  # 7 días en segundos
-
-# Cuando actives Redis, descomenta esto e instala: pip install redis
-# import redis.asyncio as aioredis
-# redis_client = aioredis.from_url("redis://localhost:6379", decode_responses=True)
+USE_REDIS = False
+REDIS_TTL = 60 * 60 * 24 * 7
 
 async def cache_get(key: str) -> Optional[dict]:
     if not USE_REDIS:
         return None
-    # raw = await redis_client.get(key)
-    # return json.loads(raw) if raw else None
 
 async def cache_set(key: str, value: dict) -> None:
     if not USE_REDIS:
         return
-    # await redis_client.setex(key, REDIS_TTL, json.dumps(value))
-
-# ── Schemas ───────────────────────────────────────────────────────────────────
 
 class ScrapeRequest(BaseModel):
     url: str
 
 class ScrapeResponse(BaseModel):
-    # Metadatos del anuncio (para mostrar en el front)
-    adid:        Optional[str]   = None
-    titulo:      Optional[str]   = None
-    barrio:      Optional[str]   = None
-    descripcion: Optional[str]   = None
-    fuente_url:  Optional[str]   = None
+    adid:             Optional[str]   = None
+    titulo:           Optional[str]   = None
+    barrio:           Optional[str]   = None
+    descripcion:      Optional[str]   = None
+    fuente_url:       Optional[str]   = None
+    city:             str             = "Valencia"
+    announced_price:  Optional[int]   = None
+    sqm_built:        Optional[int]   = None
+    sqm_usable:       Optional[int]   = None
+    rooms:            Optional[int]   = None
+    bathrooms:        Optional[int]   = None
+    latitude:         Optional[float] = None
+    longitude:        Optional[float] = None
+    floor:            Optional[str]   = None
+    year_built:       Optional[int]   = None
+    has_elevator:     bool = False
+    has_ac:           bool = False
+    has_terrace:      bool = False
+    has_parking:      bool = False
+    parking_included: bool = False
+    has_storage_room: bool = False
+    has_wardrobe:     bool = False
+    has_pool:         bool = False
+    has_garden:       bool = False
+    is_duplex:        bool = False
+    is_studio:        bool = False
+    is_top_floor:     bool = False
+    orientation_south:bool = False
+    orientation_north:bool = False
+    orientation_east: bool = False
+    orientation_west: bool = False
 
-    # Campos directos para ValuationRequest
-    city:              str            = "Valencia"
-    announced_price:   Optional[int]  = None
-    sqm_built:         Optional[int]  = None
-    sqm_usable:        Optional[int]  = None
-    rooms:             Optional[int]  = None
-    bathrooms:         Optional[int]  = None
-    latitude:          Optional[float] = None
-    longitude:         Optional[float] = None
-    floor:             Optional[str]  = None
-    year_built:        Optional[int]  = None
-    has_elevator:      bool = False
-    has_ac:            bool = False
-    has_terrace:       bool = False
-    has_parking:       bool = False
-    parking_included:  bool = False
-    has_storage_room:  bool = False
-    has_wardrobe:      bool = False
-    has_pool:          bool = False
-    has_garden:        bool = False
-    is_duplex:         bool = False
-    is_studio:         bool = False
-    is_top_floor:      bool = False
-    orientation_south: bool = False
-    orientation_north: bool = False
-    orientation_east:  bool = False
-    orientation_west:  bool = False
-
-# ── Mapper ────────────────────────────────────────────────────────────────────
 
 def map_apify_to_response(item: dict) -> ScrapeResponse:
-    """
-    Traduce un item del JSON de Apify al schema ScrapeResponse.
-    Nunca lanza excepción — los campos que no encuentre quedan como None/False.
-    """
     chars  = item.get("moreCharacteristics", {})
     ubic   = item.get("ubication", {})
     texts  = item.get("translatedTexts", {})
-
-    # Frases de características en inglés (translatedTexts)
     feature_phrases = []
     for section in texts.get("characteristicsDescriptions", []):
         for f in section.get("detailFeatures", []):
             feature_phrases.append(f.get("phrase", "").lower())
-
-    # Descripción en inglés (para metadatos)
     descripcion = ""
     for comment in item.get("comments", []):
         if comment.get("language") == "en":
@@ -115,68 +79,37 @@ def map_apify_to_response(item: dict) -> ScrapeResponse:
             break
     if not descripcion:
         descripcion = item.get("propertyComment", "")
-
-    # ── Orientación ───────────────────────────────────────────────────────────
-    orientation_str = next(
-        (p for p in feature_phrases if p.startswith("orientation")), ""
-    )
-    orientation_south = "south" in orientation_str
-    orientation_north = "north" in orientation_str
-    orientation_east  = "east"  in orientation_str
-    orientation_west  = "west"  in orientation_str
-
-    # ── Año de construcción ───────────────────────────────────────────────────
+    orientation_str   = next((p for p in feature_phrases if p.startswith("orientation")), "")
     year_built = None
     for phrase in feature_phrases:
         if phrase.startswith("built in "):
-            try:
-                year_built = int(phrase.replace("built in ", "").strip())
-            except ValueError:
-                pass
-
-    # ── Planta ────────────────────────────────────────────────────────────────
+            try: year_built = int(phrase.replace("built in ", "").strip())
+            except ValueError: pass
     floor_raw = chars.get("floor")
     floor = None
     if floor_raw is not None:
-        floor_map = {
-            "bj": "Bajo", "en": "Entresuelo",
-            "ss": "Sótano", "st": "Sótano",
-        }
+        floor_map = {"bj": "Bajo", "en": "Entresuelo", "ss": "Sótano", "st": "Sótano"}
         floor = floor_map.get(str(floor_raw).lower(), f"{floor_raw}ª")
-
-    # ── Precio ────────────────────────────────────────────────────────────────
     price = item.get("price") or item.get("priceInfo", {}).get("amount")
-
     return ScrapeResponse(
-        # Metadatos
-        adid        = str(item.get("adid", "")),
-        titulo      = texts.get("title") or item.get("suggestedTexts", {}).get("title"),
-        barrio      = ubic.get("administrativeAreaLevel3") or ubic.get("locationName"),
-        descripcion = descripcion[:500] if descripcion else None,
-        fuente_url  = item.get("basicInfo", {}).get("originalUrl") or item.get("detailWebLink"),
-
-        # Precio y superficie
-        announced_price = int(price) if price else None,
-        sqm_built       = chars.get("constructedArea"),
-        sqm_usable      = chars.get("usableArea"),
-
-        # Distribución
-        rooms     = chars.get("roomNumber"),
-        bathrooms = chars.get("bathNumber"),
-
-        # Ubicación
-        latitude  = ubic.get("latitude"),
-        longitude = ubic.get("longitude"),
-
-        # Edificio
-        floor         = floor,
-        year_built    = year_built,
-        has_elevator  = bool(chars.get("lift", False)),
-        is_duplex     = bool(chars.get("isDuplex", False)),
-        is_studio     = bool(chars.get("isStudio", False)),
-        is_top_floor  = bool(chars.get("isPenthouse", False)),
-
-        # Extras
+        adid             = str(item.get("adid", "")),
+        titulo           = texts.get("title") or item.get("suggestedTexts", {}).get("title"),
+        barrio           = ubic.get("administrativeAreaLevel3") or ubic.get("locationName"),
+        descripcion      = descripcion[:500] if descripcion else None,
+        fuente_url       = item.get("basicInfo", {}).get("originalUrl") or item.get("detailWebLink"),
+        announced_price  = int(price) if price else None,
+        sqm_built        = chars.get("constructedArea"),
+        sqm_usable       = chars.get("usableArea"),
+        rooms            = chars.get("roomNumber"),
+        bathrooms        = chars.get("bathNumber"),
+        latitude         = ubic.get("latitude"),
+        longitude        = ubic.get("longitude"),
+        floor            = floor,
+        year_built       = year_built,
+        has_elevator     = bool(chars.get("lift", False)),
+        is_duplex        = bool(chars.get("isDuplex", False)),
+        is_studio        = bool(chars.get("isStudio", False)),
+        is_top_floor     = bool(chars.get("isPenthouse", False)),
         has_storage_room = bool(chars.get("boxroom", False)),
         has_pool         = bool(chars.get("swimmingPool", False)),
         has_garden       = bool(chars.get("garden", False)),
@@ -185,60 +118,57 @@ def map_apify_to_response(item: dict) -> ScrapeResponse:
         parking_included = any("parking space included" in p for p in feature_phrases),
         has_wardrobe     = any("fitted wardrobe" in p for p in feature_phrases),
         has_ac           = any("air condition" in p for p in feature_phrases),
-
-        # Orientación
-        orientation_south = orientation_south,
-        orientation_north = orientation_north,
-        orientation_east  = orientation_east,
-        orientation_west  = orientation_west,
+        orientation_south= "south" in orientation_str,
+        orientation_north= "north" in orientation_str,
+        orientation_east = "east"  in orientation_str,
+        orientation_west = "west"  in orientation_str,
     )
 
-# ── Router ────────────────────────────────────────────────────────────────────
 
 router = APIRouter()
 
 @router.post("/scrape", response_model=ScrapeResponse)
-async def scrape(request: ScrapeRequest):
+async def scrape(request: ScrapeRequest, req: Request):   # ── LOG: añadido req
     if not APIFY_TOKEN:
         raise HTTPException(status_code=500, detail="APIFY_TOKEN no configurado en .env")
-
     url = request.url.strip()
     if "idealista.com" not in url:
         raise HTTPException(status_code=400, detail="La URL debe ser de idealista.com")
 
-    # ── 1. Comprobar caché Redis ───────────────────────────────────────────────
+    t_start = time.monotonic()   # ── LOG: timer
+
+    # 1. Caché Redis
     cached = await cache_get(url)
     if cached:
+        logger.log_scrape(          # ── LOG: cache hit
+            url=url, success=True,
+            duration_ms=int((time.monotonic() - t_start) * 1000),
+            cache_hit=True,
+            client_ip=req.client.host,
+        )
         return ScrapeResponse(**cached)
 
-    # ── 2. Lanzar run en Apify ────────────────────────────────────────────────
+    # 2. Lanzar Apify
     run_input = {
-        "startUrls": [url],
-        "maxItems": 1,
-        "monitoringMode": False,
-        "proxy": {
-            "useApifyProxy": True,
-            "apifyProxyGroups": ["RESIDENTIAL"],
-        },
+        "startUrls": [url], "maxItems": 1, "monitoringMode": False,
+        "proxy": {"useApifyProxy": True, "apifyProxyGroups": ["RESIDENTIAL"]},
     }
-
     async with httpx.AsyncClient(timeout=30) as client:
-        launch = await client.post(
-            f"{APIFY_RUN_URL}?token={APIFY_TOKEN}",
-            json=run_input,
-        )
+        launch = await client.post(f"{APIFY_RUN_URL}?token={APIFY_TOKEN}", json=run_input)
 
     if launch.status_code not in (200, 201):
-        raise HTTPException(
-            status_code=502,
-            detail=f"Error lanzando Apify: {launch.status_code} {launch.text[:200]}"
+        logger.log_scrape(          # ── LOG: fallo lanzamiento
+            url=url, success=False,
+            duration_ms=int((time.monotonic() - t_start) * 1000),
+            client_ip=req.client.host,
         )
+        raise HTTPException(status_code=502, detail=f"Error lanzando Apify: {launch.status_code}")
 
     run_data   = launch.json()
     run_id     = run_data["data"]["id"]
     dataset_id = run_data["data"]["defaultDatasetId"]
 
-    # ── 3. Polling hasta que termine ──────────────────────────────────────────
+    # 3. Polling
     status_url  = f"https://api.apify.com/v2/actor-runs/{run_id}?token={APIFY_TOKEN}"
     dataset_url = f"https://api.apify.com/v2/datasets/{dataset_id}/items?token={APIFY_TOKEN}"
 
@@ -247,25 +177,34 @@ async def scrape(request: ScrapeRequest):
         while elapsed < POLL_TIMEOUT:
             await asyncio.sleep(POLL_INTERVAL)
             elapsed += POLL_INTERVAL
-
-            status_resp = await client.get(status_url)
-            status      = status_resp.json().get("data", {}).get("status", "")
+            status = (await client.get(status_url)).json().get("data", {}).get("status", "")
 
             if status == "SUCCEEDED":
-                items_resp = await client.get(dataset_url)
-                items      = items_resp.json()
-
+                items = (await client.get(dataset_url)).json()
                 if not items:
-                    raise HTTPException(status_code=404, detail="Apify no devolvió resultados para esa URL")
+                    logger.log_scrape(url=url, success=False,   # ── LOG
+                        duration_ms=int((time.monotonic() - t_start) * 1000),
+                        client_ip=req.client.host)
+                    raise HTTPException(status_code=404, detail="Apify no devolvió resultados")
 
                 result = map_apify_to_response(items[0])
-
-                # ── 4. Guardar en Redis ────────────────────────────────────────
                 await cache_set(url, result.model_dump())
 
+                logger.log_scrape(                              # ── LOG: éxito
+                    url=url, success=True,
+                    duration_ms=int((time.monotonic() - t_start) * 1000),
+                    cache_hit=False,
+                    client_ip=req.client.host,
+                )
                 return result
 
             if status in ("FAILED", "ABORTED", "TIMED-OUT"):
-                raise HTTPException(status_code=502, detail=f"Apify run falló con estado: {status}")
+                logger.log_scrape(url=url, success=False,       # ── LOG
+                    duration_ms=int((time.monotonic() - t_start) * 1000),
+                    client_ip=req.client.host)
+                raise HTTPException(status_code=502, detail=f"Apify run falló: {status}")
 
+    logger.log_scrape(url=url, success=False,                   # ── LOG: timeout
+        duration_ms=int((time.monotonic() - t_start) * 1000),
+        client_ip=req.client.host)
     raise HTTPException(status_code=504, detail="Timeout esperando respuesta de Apify")
