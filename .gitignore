@@ -6,9 +6,11 @@ __pycache__/
 *.log
 .env
 .env.*
+/logs
 
 # Datos pesados (no van a GitHub, se copian al VPS aparte)
 data/models/
+data/processed
 
 # Frontend build (se genera en el VPS)
 frontend/dist/

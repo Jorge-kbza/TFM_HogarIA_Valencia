@@ -15,6 +15,8 @@ import sys
 import argparse
 from pathlib import Path
 
+from models.anomaly_detection import train_isolation_forests
+
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
@@ -116,6 +118,7 @@ if __name__ == "__main__":
         logger.warning("--skip-etl activo: saltando cleaner y feature engineering")
 
     run_training()
+    train_isolation_forests()
     verify_artifacts()
 
     logger.info("╔══════════════════════════════════════════╗")
