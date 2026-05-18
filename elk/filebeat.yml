@@ -1,41 +1,28 @@
-# elk/filebeat.yml
-# Lee api_events.log (JSON estructurado) y lo indexa en Elasticsearch.
-
 filebeat.inputs:
   - type: log
     enabled: true
     paths:
       - /logs/api_events.log
     json:
-      keys_under_root: true     # los campos JSON van al nivel raíz del documento ES
+      keys_under_root: true
       overwrite_keys: true
-      message_key: event_type   # campo principal para identificar el tipo de evento
+      message_key: event_type
     fields:
       service: inmovaloria-api
     fields_under_root: true
 
-# Procesadores: añadir timestamp de ingestión y geolocalización de ip_hash
-# (ip_hash es pseudonimizado, no se puede geolocar — se usa city_geo del header)
 processors:
   - add_host_metadata: ~
-  - timestamp:
-      field: timestamp
-      layouts:
-        - "2006-01-02T15:04:05Z07:00"   # ISO 8601
-      test:
-        - "2025-05-18T10:23:41+00:00"
 
 output.elasticsearch:
   hosts: ["http://elasticsearch:9200"]
   index: "inmovaloria-events-%{+yyyy.MM}"
 
-# Obligatorio cuando se personaliza el nombre del índice
 setup.template.name: "inmovaloria-events"
 setup.template.pattern: "inmovaloria-events-*"
-setup.ilm.enabled: false   # sin ILM — índice simple, suficiente para TFM
-
-setup.kibana:
-  host: "http://kibana:5601"
+setup.template.settings:
+  index.number_of_replicas: 0
+setup.ilm.enabled: false
 
 logging.level: warning
 logging.to_files: false

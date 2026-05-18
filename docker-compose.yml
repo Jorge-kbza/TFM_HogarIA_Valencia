@@ -32,17 +32,18 @@ services:
 
   # ── Elasticsearch ───────────────────────────────────────────────────────────
   elasticsearch:
-    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.0
-    container_name: hogaria_elasticsearch
-    restart: unless-stopped
-    environment:
-      - discovery.type=single-node          # modo single-node, suficiente para TFM
-      - xpack.security.enabled=false        # sin auth (red interna, no expuesto)
-      - ES_JAVA_OPTS=-Xms512m -Xmx512m      # limitar RAM en VPS pequeña
-    ports:
-      - "9200:9200"
-    volumes:
-      - esdata:/usr/share/elasticsearch/data
+      image: docker.elastic.co/elasticsearch/elasticsearch:8.13.0
+      container_name: hogaria_elasticsearch
+      restart: unless-stopped
+      environment:
+        - discovery.type=single-node
+        - xpack.security.enabled=false
+        - ES_JAVA_OPTS=-Xms512m -Xmx512m
+        - cluster.routing.allocation.disk.threshold_enabled=false
+      ports:
+        - "9200:9200"
+      volumes:
+        - esdata:/usr/share/elasticsearch/data
 
   # ── Kibana ──────────────────────────────────────────────────────────────────
   kibana:
