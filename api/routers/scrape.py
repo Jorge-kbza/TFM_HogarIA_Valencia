@@ -1,14 +1,22 @@
 """
-api/routers/scrape.py — igual que antes, con log_scrape añadido.
-Solo se han añadido las líneas marcadas con # ── LOG
+api/routers/scrape.py
+
+Endpoint: POST /api/v1/scrape
+Lógica de negocio únicamente — Redis y logging están en api/cache.py y api/logger.py.
 """
 
-import os, json, asyncio, time
+import os
+import asyncio
+import time
+import hashlib
 from typing import Optional
+
 import httpx
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
-from api import logger   # ── LOG
+from api import cache, logger
+
+# ── Config Apify ──────────────────────────────────────────────────────────────
 
 APIFY_TOKEN   = os.getenv("APIFY_TOKEN")
 ACTOR_ID      = "OTe82JNUGa93aVcRc"
@@ -16,16 +24,10 @@ APIFY_RUN_URL = f"https://api.apify.com/v2/acts/{ACTOR_ID}/runs"
 POLL_INTERVAL = 3
 POLL_TIMEOUT  = 120
 
-USE_REDIS = False
-REDIS_TTL = 60 * 60 * 24 * 7
+def _url_hash(url: str) -> str:
+    return hashlib.sha256(url.encode()).hexdigest()[:16]
 
-async def cache_get(key: str) -> Optional[dict]:
-    if not USE_REDIS:
-        return None
-
-async def cache_set(key: str, value: dict) -> None:
-    if not USE_REDIS:
-        return
+# ── Schemas ───────────────────────────────────────────────────────────────────
 
 class ScrapeRequest(BaseModel):
     url: str
@@ -63,6 +65,7 @@ class ScrapeResponse(BaseModel):
     orientation_east: bool = False
     orientation_west: bool = False
 
+# ── Mapper Apify → ScrapeResponse ────────────────────────────────────────────
 
 def map_apify_to_response(item: dict) -> ScrapeResponse:
     chars  = item.get("moreCharacteristics", {})
@@ -79,7 +82,7 @@ def map_apify_to_response(item: dict) -> ScrapeResponse:
             break
     if not descripcion:
         descripcion = item.get("propertyComment", "")
-    orientation_str   = next((p for p in feature_phrases if p.startswith("orientation")), "")
+    orientation_str = next((p for p in feature_phrases if p.startswith("orientation")), "")
     year_built = None
     for phrase in feature_phrases:
         if phrase.startswith("built in "):
@@ -124,87 +127,115 @@ def map_apify_to_response(item: dict) -> ScrapeResponse:
         orientation_west = "west"  in orientation_str,
     )
 
+# ── Scraping Apify ────────────────────────────────────────────────────────────
 
-router = APIRouter()
-
-@router.post("/scrape", response_model=ScrapeResponse)
-async def scrape(request: ScrapeRequest, req: Request):   # ── LOG: añadido req
-    if not APIFY_TOKEN:
-        raise HTTPException(status_code=500, detail="APIFY_TOKEN no configurado en .env")
-    url = request.url.strip()
-    if "idealista.com" not in url:
-        raise HTTPException(status_code=400, detail="La URL debe ser de idealista.com")
-
-    t_start = time.monotonic()   # ── LOG: timer
-
-    # 1. Caché Redis
-    cached = await cache_get(url)
-    if cached:
-        logger.log_scrape(          # ── LOG: cache hit
-            url=url, success=True,
-            duration_ms=int((time.monotonic() - t_start) * 1000),
-            cache_hit=True,
-            client_ip=req.client.host,
-        )
-        return ScrapeResponse(**cached)
-
-    # 2. Lanzar Apify
+async def _do_scrape(url: str) -> tuple[ScrapeResponse, int]:
+    t_start = time.monotonic()
     run_input = {
         "startUrls": [url], "maxItems": 1, "monitoringMode": False,
         "proxy": {"useApifyProxy": True, "apifyProxyGroups": ["RESIDENTIAL"]},
     }
     async with httpx.AsyncClient(timeout=30) as client:
         launch = await client.post(f"{APIFY_RUN_URL}?token={APIFY_TOKEN}", json=run_input)
-
     if launch.status_code not in (200, 201):
-        logger.log_scrape(          # ── LOG: fallo lanzamiento
-            url=url, success=False,
-            duration_ms=int((time.monotonic() - t_start) * 1000),
-            client_ip=req.client.host,
-        )
         raise HTTPException(status_code=502, detail=f"Error lanzando Apify: {launch.status_code}")
-
-    run_data   = launch.json()
-    run_id     = run_data["data"]["id"]
-    dataset_id = run_data["data"]["defaultDatasetId"]
-
-    # 3. Polling
+    run_id     = launch.json()["data"]["id"]
+    dataset_id = launch.json()["data"]["defaultDatasetId"]
     status_url  = f"https://api.apify.com/v2/actor-runs/{run_id}?token={APIFY_TOKEN}"
     dataset_url = f"https://api.apify.com/v2/datasets/{dataset_id}/items?token={APIFY_TOKEN}"
-
     elapsed = 0
     async with httpx.AsyncClient(timeout=30) as client:
         while elapsed < POLL_TIMEOUT:
             await asyncio.sleep(POLL_INTERVAL)
             elapsed += POLL_INTERVAL
             status = (await client.get(status_url)).json().get("data", {}).get("status", "")
-
             if status == "SUCCEEDED":
                 items = (await client.get(dataset_url)).json()
                 if not items:
-                    logger.log_scrape(url=url, success=False,   # ── LOG
-                        duration_ms=int((time.monotonic() - t_start) * 1000),
-                        client_ip=req.client.host)
                     raise HTTPException(status_code=404, detail="Apify no devolvió resultados")
-
-                result = map_apify_to_response(items[0])
-                await cache_set(url, result.model_dump())
-
-                logger.log_scrape(                              # ── LOG: éxito
-                    url=url, success=True,
-                    duration_ms=int((time.monotonic() - t_start) * 1000),
-                    cache_hit=False,
-                    client_ip=req.client.host,
-                )
-                return result
-
+                return map_apify_to_response(items[0]), int((time.monotonic() - t_start) * 1000)
             if status in ("FAILED", "ABORTED", "TIMED-OUT"):
-                logger.log_scrape(url=url, success=False,       # ── LOG
-                    duration_ms=int((time.monotonic() - t_start) * 1000),
-                    client_ip=req.client.host)
                 raise HTTPException(status_code=502, detail=f"Apify run falló: {status}")
+    raise HTTPException(status_code=504, detail="Timeout esperando Apify")
 
-    logger.log_scrape(url=url, success=False,                   # ── LOG: timeout
-        duration_ms=int((time.monotonic() - t_start) * 1000),
-        client_ip=req.client.host)
-    raise HTTPException(status_code=504, detail="Timeout esperando respuesta de Apify")
+# ── Router ────────────────────────────────────────────────────────────────────
+
+router = APIRouter()
+
+@router.post("/scrape", response_model=ScrapeResponse)
+async def scrape(request: ScrapeRequest, req: Request):
+    if not APIFY_TOKEN:
+        raise HTTPException(status_code=500, detail="APIFY_TOKEN no configurado")
+    url = request.url.strip()
+    if "idealista.com" not in url:
+        raise HTTPException(status_code=400, detail="La URL debe ser de idealista.com")
+
+    url_hash = _url_hash(url)
+    t_start  = time.monotonic()
+
+    # ── 1. Caché Redis ────────────────────────────────────────────────────────
+    cached = await cache.get(url_hash)
+    if cached:
+        hits_total = await cache.increment_hits(url_hash)
+        logger.log_scrape(
+            url=url, success=True,
+            duration_ms=int((time.monotonic() - t_start) * 1000),
+            cache_hit=True,
+            cache_hits_total=hits_total,
+            titulo=cached.get("titulo"),
+            barrio=cached.get("barrio"),
+            client_ip=req.client.host,
+        )
+        return ScrapeResponse(**cached["data"])
+
+    # ── 2. Single-flight — esperar si ya hay scraping en curso ────────────────
+    if cache.is_in_flight(url_hash):
+        event = cache.get_event(url_hash)
+        try:
+            await asyncio.wait_for(event.wait(), timeout=POLL_TIMEOUT + 15)
+        except asyncio.TimeoutError:
+            raise HTTPException(status_code=504, detail="Timeout esperando scraping en curso")
+        cached = await cache.get(url_hash)
+        if cached:
+            hits_total = await cache.increment_hits(url_hash)
+            logger.log_scrape(
+                url=url, success=True,
+                duration_ms=int((time.monotonic() - t_start) * 1000),
+                cache_hit=True,
+                cache_hits_total=hits_total,
+                titulo=cached.get("titulo"),
+                barrio=cached.get("barrio"),
+                client_ip=req.client.host,
+            )
+            return ScrapeResponse(**cached["data"])
+        raise HTTPException(status_code=502, detail="Error recuperando resultado del scraping")
+
+    # ── 3. Primero en llegar — lanzar Apify ──────────────────────────────────
+    cache.register_flight(url_hash)
+    try:
+        result, duration_ms = await _do_scrape(url)
+        await cache.set(
+            key=url_hash, data=result.model_dump(),
+            titulo=result.titulo or "", barrio=result.barrio or "",
+            duration_ms=duration_ms,
+        )
+        logger.log_scrape(
+            url=url, success=True,
+            duration_ms=duration_ms,
+            cache_hit=False,
+            cache_hits_total=0,
+            titulo=result.titulo,
+            barrio=result.barrio,
+            client_ip=req.client.host,
+        )
+        return result
+    except Exception:
+        logger.log_scrape(
+            url=url, success=False,
+            duration_ms=int((time.monotonic() - t_start) * 1000),
+            cache_hit=False, cache_hits_total=0,
+            client_ip=req.client.host,
+        )
+        raise
+    finally:
+        cache.resolve_flight(url_hash)

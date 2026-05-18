@@ -12,5 +12,5 @@ openai
 pydantic
 httpx
 pytest
-redis
+redis[asyncio]
 apify-client

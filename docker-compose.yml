@@ -13,7 +13,9 @@ services:
       - ./data/models:/app/data/models
       - ./data/raw/opendata:/app/data/raw/opendata
       - ./data/processed:/app/data/processed
-      - ./logs:/app/logs          # ← logs compartidos con Filebeat
+      - ./logs:/app/logs
+    depends_on:
+      - redis
 
   # ── Frontend React ──────────────────────────────────────────────────────────
   frontend:
@@ -30,20 +32,31 @@ services:
     depends_on:
       - api
 
+  # ── Redis ───────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: hogaria_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redisdata:/data
+
   # ── Elasticsearch ───────────────────────────────────────────────────────────
   elasticsearch:
-      image: docker.elastic.co/elasticsearch/elasticsearch:8.13.0
-      container_name: hogaria_elasticsearch
-      restart: unless-stopped
-      environment:
-        - discovery.type=single-node
-        - xpack.security.enabled=false
-        - ES_JAVA_OPTS=-Xms512m -Xmx512m
-        - cluster.routing.allocation.disk.threshold_enabled=false
-      ports:
-        - "9200:9200"
-      volumes:
-        - esdata:/usr/share/elasticsearch/data
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.13.0
+    container_name: hogaria_elasticsearch
+    restart: unless-stopped
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - cluster.routing.allocation.disk.threshold_enabled=false
+    ports:
+      - "9200:9200"
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
 
   # ── Kibana ──────────────────────────────────────────────────────────────────
   kibana:
@@ -58,20 +71,20 @@ services:
       - elasticsearch
 
   # ── Filebeat ────────────────────────────────────────────────────────────────
-  # Sidecar ligero que lee logs/api_events.log y los envía a Elasticsearch.
-  # Más adecuado que Logstash para este caso (un solo fichero, sin transformaciones).
   filebeat:
     image: docker.elastic.co/beats/filebeat:8.13.0
     container_name: hogaria_filebeat
     restart: unless-stopped
-    user: root                              # necesario para leer el volumen de logs
+    user: root
     volumes:
       - ./elk/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
-      - ./logs:/logs:ro                     # mismo directorio que escribe la API
+      - ./logs:/logs:ro
     depends_on:
       - elasticsearch
     command: ["filebeat", "-e", "-strict.perms=false"]
 
 volumes:
   esdata:
+    driver: local
+  redisdata:
     driver: local
