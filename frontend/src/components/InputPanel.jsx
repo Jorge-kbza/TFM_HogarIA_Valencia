@@ -34,19 +34,19 @@ const Field = ({ label, children }) => (
 );
 
 export default function InputPanel({ onResult, onLoading, onError, loading, error, onPickLocation, pickedLocation, pickingLocation }) {
-  const [url,          setUrl]          = useState("");
-  const [scraping,     setScraping]     = useState(false);
-  const [scrapeMsg,    setScrapeMsg]    = useState("");
-  const [scrapeInfo,   setScrapeInfo]   = useState(null);
-  const [form,         setForm]         = useState(DEFAULTS);
-  const [showForm,     setShowForm]     = useState(false);
+  const [url, setUrl] = useState("");
+  const [scraping, setScraping] = useState(false);
+  const [scrapeMsg, setScrapeMsg] = useState("");
+  const [scrapeInfo, setScrapeInfo] = useState(null);
+  const [form, setForm] = useState(DEFAULTS);
+  const [showForm, setShowForm] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
   useEffect(() => {
     if (pickedLocation) {
-      set("latitude",  pickedLocation.lat);
+      set("latitude", pickedLocation.lat);
       set("longitude", pickedLocation.lon);
       setShowForm(true);
     }
@@ -65,44 +65,48 @@ export default function InputPanel({ onResult, onLoading, onError, loading, erro
     try {
       const data = await scrapeUrl(url.trim());
       clearInterval(iv);
-      if (data?.valuation_payload) {
-        const p = data.valuation_payload;
+      // PONER ESTO:
+      if (data?.sqm_built) {
         setForm({
-          city:              p.city              ?? "Valencia",
-          announced_price:   p.announced_price   ?? 150000,
-          sqm_built:         p.sqm_built         ?? 90,
-          rooms:             p.rooms             ?? 3,
-          bathrooms:         p.bathrooms         ?? 2,
-          floor:             p.floor             ?? "Bajo",
-          year_built:        p.year_built        ?? 1990,
-          has_elevator:      p.has_elevator      ?? false,
-          has_ac:            p.has_ac            ?? false,
-          has_terrace:       p.has_terrace       ?? false,
-          has_parking:       p.has_parking       ?? false,
-          has_pool:          p.has_pool          ?? false,
-          has_doorman:       p.has_doorman       ?? false,
-          has_garden:        p.has_garden        ?? false,
-          has_storage_room:  p.has_storage_room  ?? false,
-          has_wardrobe:      p.has_wardrobe      ?? false,
-          is_duplex:         p.is_duplex         ?? false,
-          is_studio:         p.is_studio         ?? false,
-          is_top_floor:      p.is_top_floor      ?? false,
-          latitude:          p.latitude          ?? 39.4699,
-          longitude:         p.longitude         ?? -0.3763,
-          amenity_id:        p.amenity_id        ?? 2,
-          cadastral_quality: p.cadastral_quality ?? 5,
-          built_type_1:      p.built_type_1      ?? false,
-          built_type_2:      p.built_type_2      ?? false,
-          built_type_3:      p.built_type_3      ?? false,
-          orientation_south: p.orientation_south ?? false,
-          orientation_north: p.orientation_north ?? false,
-          orientation_east:  p.orientation_east  ?? false,
-          orientation_west:  p.orientation_west  ?? false,
-          parking_included:  p.parking_included  ?? false,
-          building_floors:   p.building_floors   ?? null,
-          building_units:    p.building_units    ?? null,
+          city: data.city ?? "Valencia",
+          announced_price: data.announced_price ?? 150000,
+          sqm_built: data.sqm_built ?? 90,
+          rooms: data.rooms ?? 3,
+          bathrooms: data.bathrooms ?? 2,
+          floor: data.floor ?? "Bajo",
+          year_built: data.year_built ?? 1990,
+          has_elevator: data.has_elevator ?? false,
+          has_ac: data.has_ac ?? false,
+          has_terrace: data.has_terrace ?? false,
+          has_parking: data.has_parking ?? false,
+          has_pool: data.has_pool ?? false,
+          has_doorman: data.has_doorman ?? false,
+          has_garden: data.has_garden ?? false,
+          has_storage_room: data.has_storage_room ?? false,
+          has_wardrobe: data.has_wardrobe ?? false,
+          is_duplex: data.is_duplex ?? false,
+          is_studio: data.is_studio ?? false,
+          is_top_floor: data.is_top_floor ?? false,
+          latitude: data.latitude ?? 39.4699,
+          longitude: data.longitude ?? -0.3763,
+          amenity_id: data.amenity_id ?? 2,
+          cadastral_quality: data.cadastral_quality ?? 5,
+          built_type_1: false,
+          built_type_2: false,
+          built_type_3: false,
+          orientation_south: data.orientation_south ?? false,
+          orientation_north: data.orientation_north ?? false,
+          orientation_east: data.orientation_east ?? false,
+          orientation_west: data.orientation_west ?? false,
+          parking_included: data.parking_included ?? false,
+          building_floors: null,
+          building_units: null,
         });
-        setScrapeInfo({ titulo: data.titulo ?? "", barrio: data.barrio ?? "", descripcion: data.descripcion ?? "" });
+        setScrapeInfo({
+          titulo: data.titulo ?? "",
+          barrio: data.barrio ?? "",
+          descripcion: data.descripcion ?? "",
+        });
         setShowForm(true);
       } else {
         setForm(DEFAULTS);
@@ -226,15 +230,15 @@ export default function InputPanel({ onResult, onLoading, onError, loading, erro
 
           <div className="grid grid-cols-2 gap-2">
             {[
-              ["Ascensor",    "has_elevator"],
+              ["Ascensor", "has_elevator"],
               ["Aire acond.", "has_ac"],
-              ["Terraza",     "has_terrace"],
-              ["Parking",     "has_parking"],
-              ["Piscina",     "has_pool"],
-              ["Portero",     "has_doorman"],
-              ["Jardín",      "has_garden"],
-              ["Trastero",    "has_storage_room"],
-              ["Armarios",    "has_wardrobe"],
+              ["Terraza", "has_terrace"],
+              ["Parking", "has_parking"],
+              ["Piscina", "has_pool"],
+              ["Portero", "has_doorman"],
+              ["Jardín", "has_garden"],
+              ["Trastero", "has_storage_room"],
+              ["Armarios", "has_wardrobe"],
             ].map(([label, key]) => (
               <label key={key} className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
                 <input type="checkbox" className={checkCls} checked={!!form[key]}
@@ -277,12 +281,12 @@ export default function InputPanel({ onResult, onLoading, onError, loading, erro
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {[
-                  ["Dúplex",        "is_duplex"],
-                  ["Estudio",       "is_studio"],
+                  ["Dúplex", "is_duplex"],
+                  ["Estudio", "is_studio"],
                   ["Última planta", "is_top_floor"],
-                  ["P. incluido",   "parking_included"],
-                  ["Orient. Sur",   "orientation_south"],
-                  ["Orient. Este",  "orientation_east"],
+                  ["P. incluido", "parking_included"],
+                  ["Orient. Sur", "orientation_south"],
+                  ["Orient. Este", "orientation_east"],
                   ["Orient. Oeste", "orientation_west"],
                   ["Orient. Norte", "orientation_north"],
                 ].map(([label, key]) => (
