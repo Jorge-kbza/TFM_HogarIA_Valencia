@@ -1,23 +1,23 @@
 import { useState } from "react";
-import MapView     from "./components/MapView";
-import InputPanel  from "./components/InputPanel";
+import MapView from "./components/MapView";
+import InputPanel from "./components/InputPanel";
 import ResultPanel from "./components/ResultPanel";
-import ChatPanel   from "./components/ChatPanel";
+import ChatPanel from "./components/ChatPanel";
 import "leaflet/dist/leaflet.css";
 
 const TABS = [
-  { id: "input",  label: "🔍 Analizar"  },
+  { id: "input", label: "🔍 Analizar" },
   { id: "result", label: "📊 Resultado" },
-  { id: "chat",   label: "💬 Chat"      },
+  { id: "chat", label: "💬 Chat" },
 ];
 
 export default function App() {
-  const [tab,             setTab]             = useState("input");
-  const [analysis,        setAnalysis]        = useState(null);
-  const [loading,         setLoading]         = useState(false);
-  const [error,           setError]           = useState(null);
+  const [tab, setTab] = useState("input");
+  const [analysis, setAnalysis] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
   const [pickingLocation, setPickingLocation] = useState(false);
-  const [pickedLocation,  setPickedLocation]  = useState(null);
+  const [pickedLocation, setPickedLocation] = useState(null);
 
   const handleResult = (data) => {
     setAnalysis(data);
@@ -39,7 +39,34 @@ export default function App() {
           <header className="px-5 py-3 border-b border-gray-800 bg-gray-900 flex-shrink-0">
             <h1 className="text-lg font-bold text-emerald-400">InmovalorIA Valencia</h1>
             <p className="text-xs text-gray-400">Valoración inmobiliaria con IA explicable</p>
+
+            <img src="/Ayuntamiento_logo.png" alt="Ayuntamiento de Valencia" className="absolute top-0 right-3 w-[72px]" />
           </header>
+
+          <footer className="absolute bottom-0 left-0 w-full z-[1000] px-4 py-2 border-t border-gray-800 bg-gray-950 text-[10px] text-gray-400 flex flex-col items-center justify-center text-center">
+            <span>
+              Desarrollado por{" "}
+              <b><a
+                href="https://www.linkedin.com/in/jorge-cabeza-campos-281b31308"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-emerald-400 hover:underline"
+              >
+                Jorge Cabeza
+              </a></b>
+            </span>
+            <span>
+              Modelos y mapa enriquecidos con datos abiertos de{" "}
+              <b><a
+                href="https://opendata.vlci.valencia.es/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-emerald-400 hover:underline"
+              >
+                Open Data Valencia
+              </a></b>
+            </span>
+          </footer>
 
           {/* Banner modo selección */}
           {pickingLocation && (
@@ -50,8 +77,8 @@ export default function App() {
             </div>
           )}
 
-          <div className="flex-1 overflow-hidden relative">
-            <div className={`absolute inset-0 overflow-y-auto ${tab !== "input" ? "hidden" : ""}`}>
+          <div className="flex-1 overflow-hidden relative pb-10">
+            <div className={`absolute inset-0 overflow-y-auto pb-10 ${tab !== "input" ? "hidden" : ""}`}>
               <InputPanel
                 onResult={handleResult}
                 onLoading={setLoading}
@@ -63,10 +90,10 @@ export default function App() {
                 pickingLocation={pickingLocation}
               />
             </div>
-            <div className={`absolute inset-0 overflow-y-auto ${tab !== "result" ? "hidden" : ""}`}>
+            <div className={`absolute inset-0 overflow-y-auto pb-10 ${tab !== "result" ? "hidden" : ""}`}>
               <ResultPanel analysis={analysis} />
             </div>
-            <div className={`absolute inset-0 flex flex-col ${tab !== "chat" ? "hidden" : ""}`}>
+            <div className={`absolute inset-0 flex flex-col pb-10 ${tab !== "chat" ? "hidden" : ""}`}>
               <ChatPanel analysis={analysis} />
             </div>
           </div>
