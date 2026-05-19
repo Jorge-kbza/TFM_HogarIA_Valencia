@@ -5,10 +5,10 @@ services:
     build: .
     container_name: hogaria_api
     restart: unless-stopped
-    ports:
-      - "8000:8000"
     env_file:
       - .env
+    ports:
+      - "127.0.0.1:8000:8000"
     volumes:
       - ./data/models:/app/data/models
       - ./data/raw/opendata:/app/data/raw/opendata
@@ -23,8 +23,8 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        VITE_API_URL: http://localhost:8000
-        VITE_SCRAPE_URL: http://localhost:8000
+        VITE_API_URL: http://inmovaloria.com
+        VITE_SCRAPE_URL: http://inmovaloria.com
     container_name: hogaria_frontend
     restart: unless-stopped
     ports:
