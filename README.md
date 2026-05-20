@@ -21,9 +21,9 @@
 
 **Inmovaloria** es una plataforma web pública que estima el precio justo de cualquier inmueble en Valencia, detecta si está sobrevalorado o si es una ganga, y lo **explica** al usuario en lenguaje natural.
 
-A diferencia de los AVMs comerciales (Tinsa Digital, Cassandra AI, Invisor) que son cajas negras institucionales orientadas a inversores, Inmovaloria es **gratuito, accesible y transparente**: cada predicción viene acompañada de los factores SHAP que la determinan, traducidos a recomendaciones por un LLM.
+Cada predicción viene acompañada de los factores SHAP que la determinan, traducidos a recomendaciones por un LLM.
 
-> Proyecto Final del Ciclo Formativo de Inteligencia Artificial y Big Data del **IES Abastos** (Curso 2025/26) y candidato al **Concurso de Aplicaciones con Open Data Valencia** del Ayuntamiento de València.
+> Proyecto Final del Ciclo Formativo de Inteligencia Artificial y Big Data del **IES Abastos** (Curso 2025/26) y candidato al **Concurso de Open Data Valencia** del Ayuntamiento de València.
 
 ### 🎯 El problema
 
@@ -32,8 +32,6 @@ A diferencia de los AVMs comerciales (Tinsa Digital, Cassandra AI, Invisor) que 
 - Los datos abiertos del Ayuntamiento (vulnerabilidad, transporte, zonas verdes) están aislados y nadie los cruza con el precio.
 
 ### 💡 La solución
-
-Cuatro ingredientes que rara vez aparecen juntos:
 
 | | |
 |---|---|
@@ -109,73 +107,26 @@ Cuatro ingredientes que rara vez aparecen juntos:
 
 ---
 
-## 🛠️ Stack tecnológico
-
-<details open>
-<summary><b>Backend / Modelado</b></summary>
-
-- **Python 3.12** · FastAPI · Uvicorn · Pydantic
-- **pandas · NumPy · GeoPandas** — ETL y enriquecimiento
-- **XGBoost · scikit-learn** — modelo de regresión
-- **SHAP TreeExplainer** — explicabilidad
-- **Isolation Forest** — detección de anomalías
-
-</details>
-
-<details open>
-<summary><b>Frontend</b></summary>
-
-- **React 18 + Vite + TailwindCSS**
-- **Leaflet + react-leaflet** — mapa interactivo
-- **Recharts** — gráficas SHAP
-
-</details>
-
-<details open>
-<summary><b>Datos y APIs externas</b></summary>
-
-- **Idealista18** — dataset de entrenamiento (25.949 inmuebles)
-- **Open Data Valencia** — 7 datasets (vulnerabilidad, transporte, parques, colegios...)
-- **Apify** — scraping en producción de Idealista
-- **Llama-3.3-70B** vía HuggingFace Router
-
-</details>
-
-<details open>
-<summary><b>Infraestructura</b></summary>
-
-- **Docker + Docker Compose** — 6 servicios orquestados
-- **Redis 7** — caché con refresh probabilístico
-- **Elasticsearch + Kibana + Filebeat** (ELK 8.13) — observabilidad
-- **Nginx** — reverse proxy
-- **VPS Contabo** + **Porkbun** (dominio `inmovaloria.com`)
-- **GitHub Actions** — CI con pytest
-
-</details>
-
----
-
 ## 🚀 Quick Start
 
 ### Requisitos
 
 - Docker + Docker Compose
 - Node 20+ (para build del frontend)
-- Cuentas en [Apify](https://apify.com) y [HuggingFace](https://huggingface.co) (planes gratuitos)
+- Cuentas en [Apify](https://apify.com), [HuggingFace](https://huggingface.co) y [Groq](https://groq.com/) (planes gratuitos)
 
 ### Instalación
 
 ```bash
-# 1. Clonar el repositorio
-git clone git@github.com:Jorge-kbza/TFM_HogarIA_Valencia.git
-cd TFM_HogarIA_Valencia
+# 1. Entrenar modelos a partir del csv usando python
+python3 setup.py
 
 # 2. Configurar variables de entorno
-cp .env.example .env
-# Editar .env y rellenar:
+nano .env
+# Rellenar:
 #   APIFY_TOKEN=...
 #   HF_TOKEN=...
-#   REDIS_URL=redis://redis:6379
+#   GROQ_API_KEY=...
 
 # 3. Construir el frontend
 cd frontend && npm install && npm run build && cd ..
@@ -192,7 +143,6 @@ docker compose up -d --build
 | 🔌 API (Swagger) | `http://localhost:8000/docs` | 8000 |
 | 📊 Kibana | `http://localhost:5601` | 5601 |
 | 🔍 Elasticsearch | `http://localhost:9200` | 9200 |
-| 💾 Redis | `localhost:6379` | 6379 |
 
 > 💡 **En producción** los puertos 5601 y 9200 deben quedar cerrados al exterior y accederse solo vía túnel SSH: `ssh -L 5601:localhost:5601 user@vps`.
 
@@ -211,141 +161,6 @@ La API expone 6 endpoints documentados automáticamente en `/docs` (Swagger) y `
 | `POST` | `/api/v1/scrape` | Scraping de URL de Idealista (con caché Redis) |
 | `POST` | `/api/v1/explain` | Chat conversacional con LLM (SSE streaming) |
 
-### Ejemplo: valoración de un piso
-
-```bash
-curl -X POST http://localhost:8000/api/v1/valuation \
-  -H "Content-Type: application/json" \
-  -d '{
-    "city": "Valencia",
-    "announced_price": 185000,
-    "sqm_built": 75,
-    "rooms": 3,
-    "bathrooms": 1,
-    "latitude": 39.4699,
-    "longitude": -0.3763,
-    "year_built": 1978,
-    "has_elevator": true
-  }'
-```
-
-```json
-{
-  "estimated_price": 162000,
-  "deviation_pct": 14.2,
-  "verdict": "sobrevalorado",
-  "top_factors": [
-    { "feature": "distancia al centro", "impact_eur": -8500, "direction": "down" },
-    { "feature": "calidad catastral",   "impact_eur":  6200, "direction": "up"   },
-    ...
-  ]
-}
-```
-
----
-
-## 📁 Estructura del repositorio
-
-```
-inmovaloria/
-├── api/                          # API REST FastAPI
-│   ├── main.py                   # App + middleware de errores
-│   ├── logger.py                 # Logger estructurado JSON → ELK
-│   ├── cache.py                  # Capa Redis: TTL, refresh prob., single-flight
-│   ├── routers/                  # health, valuation, anomaly, context, scrape, explain
-│   ├── schemas/                  # Pydantic models
-│   └── tests/                    # pytest suite
-├── etl/                          # Pipeline ETL
-│   ├── cleaner.py
-│   ├── enricher.py               # Enriquecimiento Open Data + get_context
-│   ├── feature_engineering.py
-│   └── run_etl.py
-├── models/                       # Capa ML
-│   ├── train_xgboost.py
-│   ├── explainability.py         # SHAP + ModelArtifacts Singleton
-│   └── anomaly_detection.py      # Isolation Forest
-├── frontend/                     # SPA React 18 + Vite
-│   └── src/components/           # InputPanel, ResultPanel, ChatPanel, MapView
-├── elk/
-│   └── filebeat.yml              # Config Filebeat → Elasticsearch
-├── logs/
-│   └── api_events.log            # JSON estructurado leído por Filebeat
-├── data/
-│   ├── raw/idealista18/          # Dataset de entrenamiento
-│   ├── raw/opendata/             # 7 datasets Open Data Valencia
-│   └── models/                   # *.pkl artifacts
-├── docker-compose.yml            # 6 servicios
-├── Dockerfile                    # Imagen de la API
-└── requirements.txt
-```
-
----
-
-## 📊 Resultados del modelo
-
-| Métrica | Baseline | **Optimizado** | Mejora |
-|:---|:---:|:---:|:---:|
-| MAE (€/m²) | 251 | **242** | −3.6 % |
-| RMSE (€/m²) | 380 | **370** | −2.6 % |
-| R² | 0.797 | **0.808** | +1.4 % |
-| MAPE (%) | 15.82 % | **15.26 %** | −3.5 % |
-
-**Top 5 features por importancia (gain):**
-
-1. 🏗️ Calidad catastral — **17.93 %**
-2. 📍 Precio medio de la zona (`zone_price_index`) — **13.52 %**
-3. 🏊 Piscina — **7.44 %**
-4. 🚶 Distancia al centro — **5.98 %**
-5. 🚿 Ratio baños/habitaciones — **4.99 %**
-
----
-
-## 🔥 Highlights técnicos
-
-### Caché Redis con refresh probabilístico
-
-```python
-# api/cache.py
-def _should_refresh(timestamp_cached: float) -> bool:
-    """
-    Probabilistic Early Expiration:
-        P(refresh) = exp(-(ttl_restante) / (β · scrape_time))
-    Evita thundering herd cuando el TTL expira.
-    """
-    remaining = REDIS_TTL - (time.time() - timestamp_cached)
-    if remaining <= 0:
-        return True
-    return random.random() < math.exp(-remaining / (BETA * SCRAPE_TIME))
-```
-
-**Impacto real en producción:**
-- ❌ Cache miss → **14.052 ms** (llamada real a Apify)
-- ✅ Cache hit → **251 ms** (Redis + deserialización)
-- ✅ Cache hit en mismo proceso → **1 ms**
-
-### Single-flight
-
-Si dos peticiones llegan a la vez con la misma URL, solo se lanza un scraping a Apify; la segunda espera con `asyncio.Event` y lee de Redis cuando termina.
-
-### Stack ELK con eventos de negocio
-
-En lugar de logear HTTP plano (método, ruta, status), se logean **eventos de negocio**:
-
-```json
-{
-  "timestamp": "2026-05-19T16:59:41.629Z",
-  "event_type": "valuation",
-  "barrio": "El Pla del Real",
-  "precio_anunciado": 440000,
-  "precio_estimado": 360707,
-  "desviacion_pct": 21.98,
-  "veredicto": "sobrevalorado",
-  "top_shap_feature": "distancia al centro de la ciudad",
-  "ip_hash": "c9fdf04b4b43547d"
-}
-```
-
-→ Kibana se convierte en una herramienta de inteligencia de producto, no en un panel de health checks.
 
 ---
 
@@ -383,7 +198,7 @@ Diseñado desde el primer día para cumplir la normativa europea:
 
 ## 👤 Autor
 
-**Jorge Kbza**
+**Jorge Cabeza**
 Ciclo Formativo de Grado Superior — Inteligencia Artificial y Big Data
 IES Abastos · Grupo 8IA · Curso 2025/26
 
@@ -391,9 +206,9 @@ IES Abastos · Grupo 8IA · Curso 2025/26
 
 ## 🙏 Agradecimientos
 
-- 🏛️ **Ayuntamiento de Valencia** — por mantener el Portal de Datos Abiertos público y bien documentado, y por organizar el concurso de aplicaciones con Open Data Valencia.
-- 🎓 **IES Abastos** — y especialmente al tutor del Proyecto Final por el acompañamiento y la libertad.
-- 💚 **Comunidad open source** — pandas, scikit-learn, XGBoost, SHAP, FastAPI, React, Docker, Elastic, Redis... sin las cuales nada de esto sería posible.
+- 🏛️ **Ayuntamiento de Valencia** — Por mantener el Portal de Datos Abiertos público y bien documentado.
+- 🎓 **IES Abastos** — Todos los profesores y especialistas por enseñarme a lo largo del curso.
+- 💚 **Comunidad open source** — Pandas, scikit-learn, XGBoost, SHAP, FastAPI, React, Docker, Elastic, Redis... sin las cuales nada de esto sería posible.
 
 ---
 
@@ -405,6 +220,6 @@ Por definir. El código del proyecto es académico y de uso no comercial mientra
 
 <div align="center">
 
-**[🌐 inmovaloria.com](https://inmovaloria.com)** · **[📧 Contacto](#)** · **[🐛 Issues](https://github.com/Jorge-kbza/TFM_HogarIA_Valencia/issues)**
+**[🌐 inmovaloria.com](https://inmovaloria.com)** · **[📧 Contacto](https://www.linkedin.com/in/jorge-cabeza-campos-281b31308)** · **[🐛 Issues](https://github.com/Jorge-kbza/TFM_HogarIA_Valencia/issues)**
 
 </div>
