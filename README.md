@@ -123,7 +123,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 
 # 2. Instalar dependencias
-pip install numpy pandas loguru scikit-learn shapely
+pip install -r requirements.txt
 
 # 3. Entrenar modelos a partir del csv usando python
 python3 setup.py
