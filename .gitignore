@@ -9,6 +9,7 @@ __pycache__/
 /logs/
 docker-compose.yml
 logs/*.log
+!logs/api_events.log
 
 # Datos pesados (no van a GitHub, se copian al VPS aparte)
 data/models/

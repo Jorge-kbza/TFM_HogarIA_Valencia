@@ -1,0 +1,41 @@
+{
+  "index_patterns": ["inmovaloria-events-*"],
+  "priority": 200,
+  "template": {
+    "settings": {
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "dynamic": true,
+      "properties": {
+        "@timestamp":       {"type": "date"},
+        "@timestamps":      {"type": "date"},
+        "timestamp":        {"type": "date"},
+        "event_type":       {"type": "keyword"},
+        "barrio":           {"type": "keyword"},
+        "veredicto":        {"type": "keyword"},
+        "anomaly_level":    {"type": "keyword"},
+        "input_method":     {"type": "keyword"},
+        "ip_hash":          {"type": "keyword"},
+        "top_shap_feature": {"type": "keyword"},
+        "url_hash":         {"type": "keyword"},
+        "cache_hit":        {"type": "boolean"},
+        "success":          {"type": "boolean"},
+        "anomaly_score":    {"type": "float"},
+        "desviacion_pct":   {"type": "float"},
+        "cache_hits_total": {"type": "long"},
+        "duration_ms":      {"type": "long"},
+        "year_built":       {"type": "long"},
+        "precio_anunciado": {"type": "integer"},
+        "precio_estimado":  {"type": "integer"},
+        "rooms":            {"type": "integer"},
+        "sqm":              {"type": "integer"},
+        "service":          {"type": "keyword"},
+        "titulo": {
+          "type": "text",
+          "fields": {"keyword": {"type": "keyword", "ignore_above": 256}}
+        }
+      }
+    }
+  }
+}

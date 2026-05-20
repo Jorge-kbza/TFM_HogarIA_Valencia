@@ -22,7 +22,7 @@ APIFY_TOKEN   = os.getenv("APIFY_TOKEN")
 ACTOR_ID      = "OTe82JNUGa93aVcRc"
 APIFY_RUN_URL = f"https://api.apify.com/v2/acts/{ACTOR_ID}/runs"
 POLL_INTERVAL = 3
-POLL_TIMEOUT  = 120
+POLL_TIMEOUT  = 90
 
 def _url_hash(url: str) -> str:
     return hashlib.sha256(url.encode()).hexdigest()[:16]
@@ -134,6 +134,7 @@ async def _do_scrape(url: str) -> tuple[ScrapeResponse, int]:
     run_input = {
         "startUrls": [url], "maxItems": 1, "monitoringMode": False,
         "proxy": {"useApifyProxy": True, "apifyProxyGroups": ["RESIDENTIAL"]},
+        "timeout": 85,
     }
     async with httpx.AsyncClient(timeout=30) as client:
         launch = await client.post(f"{APIFY_RUN_URL}?token={APIFY_TOKEN}", json=run_input)

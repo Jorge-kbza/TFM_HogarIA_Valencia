@@ -23,8 +23,8 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        VITE_API_URL: http://inmovaloria.com
-        VITE_SCRAPE_URL: http://inmovaloria.com
+        VITE_API_URL: http://localhost:8000
+        VITE_SCRAPE_URL: http://localhost:8000
     container_name: hogaria_frontend
     restart: unless-stopped
     ports:
@@ -42,6 +42,21 @@ services:
     command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
       - redisdata:/data
+
+# ── Elastic Curl Setup───────────────────────────────────────────────────────────
+  es-setup:
+    image: curlimages/curl:latest
+    container_name: hogaria_es_setup
+    restart: "no"
+    volumes:
+      - ./elk/setup.sh:/setup/setup.sh:ro
+      - ./elk/template.json:/setup/template.json:ro
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      kibana:
+        condition: service_healthy
+    entrypoint: ["sh", "/setup/setup.sh"]
 
   # ── Elasticsearch ───────────────────────────────────────────────────────────
   elasticsearch:
@@ -73,6 +88,11 @@ services:
       - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
     depends_on:
       - elasticsearch
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://localhost:5601/api/status | grep -q '\"level\":\"available\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
 
   # ── Filebeat ────────────────────────────────────────────────────────────────
   filebeat:
@@ -86,6 +106,8 @@ services:
     depends_on:
       elasticsearch:
         condition: service_healthy
+      es-setup:
+        condition: service_completed_successfully
     command: ["filebeat", "-e", "-strict.perms=false"]
 
 volumes:

@@ -24,11 +24,10 @@ output.elasticsearch:
   hosts: ["http://elasticsearch:9200"]
   index: "inmovaloria-events-%{+yyyy.MM}"
 
-setup.template.name: "inmovaloria-events"
-setup.template.pattern: "inmovaloria-events-*"
-setup.template.settings:
-  index.number_of_replicas: 0
+setup.template.enabled: false
+setup.template.overwrite: false
 setup.ilm.enabled: false
+setup.datasources.enabled: false
 
 logging.level: warning
 logging.to_files: false
