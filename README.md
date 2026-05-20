@@ -118,20 +118,27 @@ Cada predicción viene acompañada de los factores SHAP que la determinan, tradu
 ### Instalación
 
 ```bash
-# 1. Entrenar modelos a partir del csv usando python
+# 1. Crear venv
+python3 -m venv .venv
+source .venv/bin/activate
+
+# 2. Instalar dependencias
+pip install numpy pandas loguru scikit-learn shapely
+
+# 3. Entrenar modelos a partir del csv usando python
 python3 setup.py
 
-# 2. Configurar variables de entorno
+# 4. Configurar variables de entorno
 nano .env
 # Rellenar:
 #   APIFY_TOKEN=...
 #   HF_TOKEN=...
 #   GROQ_API_KEY=...
 
-# 3. Construir el frontend
+# 5. Construir el frontend
 cd frontend && npm install && npm run build && cd ..
 
-# 4. Levantar todos los servicios
+# 6. Levantar todos los servicios
 docker compose up -d --build
 ```
 
