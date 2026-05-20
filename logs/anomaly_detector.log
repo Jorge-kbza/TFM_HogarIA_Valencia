@@ -232,3 +232,23 @@
 2026-05-18 20:09:31.194 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+33.0%)
 2026-05-19 09:22:47.010 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 3,600 €/m² (863,920 € total)
 2026-05-19 09:22:47.022 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: ganga (-10.9%)
+2026-05-19 16:52:48.708 | INFO     | models.explainability:__init__:121 - Cargando artefactos del modelo...
+2026-05-19 16:52:49.313 | INFO     | models.explainability:__init__:121 - Cargando artefactos del modelo...
+2026-05-19 16:52:49.441 | INFO     | models.explainability:__init__:133 - Modelo Valencia cargado
+2026-05-19 16:52:49.766 | INFO     | models.explainability:__init__:133 - Modelo Valencia cargado
+2026-05-19 16:52:50.692 | INFO     | models.explainability:__init__:148 - SHAP explainer Valencia inicializado
+2026-05-19 16:52:50.696 | SUCCESS  | models.explainability:__init__:150 - Todos los artefactos cargados correctamente
+2026-05-19 16:52:51.135 | INFO     | models.explainability:__init__:148 - SHAP explainer Valencia inicializado
+2026-05-19 16:52:51.136 | SUCCESS  | models.explainability:__init__:150 - Todos los artefactos cargados correctamente
+2026-05-19 16:59:41.627 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 4,509 €/m² (360,707 € total)
+2026-05-19 16:59:41.628 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+22.0%)
+2026-05-20 11:25:14.947 | INFO     | models.explainability:explain_prediction:434 - [Valencia] Predicción: 3,125 €/m² (262,514 € total)
+2026-05-20 11:25:14.949 | INFO     | models.explainability:explain_prediction:437 - [Valencia] Veredicto: sobrevalorado (+134.3%)
+2026-05-20 14:47:35.001 | INFO     | models.explainability:__init__:121 - Cargando artefactos del modelo...
+2026-05-20 14:47:35.206 | INFO     | models.explainability:__init__:121 - Cargando artefactos del modelo...
+2026-05-20 14:47:35.456 | INFO     | models.explainability:__init__:133 - Modelo Valencia cargado
+2026-05-20 14:47:35.482 | INFO     | models.explainability:__init__:133 - Modelo Valencia cargado
+2026-05-20 14:47:36.221 | INFO     | models.explainability:__init__:148 - SHAP explainer Valencia inicializado
+2026-05-20 14:47:36.221 | SUCCESS  | models.explainability:__init__:150 - Todos los artefactos cargados correctamente
+2026-05-20 14:47:36.295 | INFO     | models.explainability:__init__:148 - SHAP explainer Valencia inicializado
+2026-05-20 14:47:36.296 | SUCCESS  | models.explainability:__init__:150 - Todos los artefactos cargados correctamente

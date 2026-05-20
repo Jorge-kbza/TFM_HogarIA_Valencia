@@ -13,6 +13,12 @@ filebeat.inputs:
 
 processors:
   - add_host_metadata: ~
+  - copy_fields:
+      fields:
+        - from: timestamp
+          to: "@timestamps"
+      fail_on_error: false
+      overwrite_keys: true
 
 output.elasticsearch:
   hosts: ["http://elasticsearch:9200"]
