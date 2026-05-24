@@ -42,16 +42,6 @@ Cada predicción viene acompañada de los factores SHAP que la determinan, tradu
 
 ---
 
-## 📸 Capturas
-
-> _Estas imágenes pueden añadirse en `docs/images/` y enlazarse aquí._
-
-| Página principal | Resultado con SHAP | Dashboard Kibana |
-|:---:|:---:|:---:|
-| ![home](docs/images/home.png) | ![shap](docs/images/shap.png) | ![kibana](docs/images/kibana.png) |
-
----
-
 ## ✨ Características principales
 
 - 🤖 **Predicción explicable** — XGBoost + SHAP TreeExplainer (top 5 factores con impacto en €).
