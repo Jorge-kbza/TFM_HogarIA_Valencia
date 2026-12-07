@@ -14,14 +14,22 @@ Inmovaloria: real-estate valuation for Valencia (Spain). An XGBoost model predic
 
 Run everything from the repo root (imports rely on `PYTHONPATH` being the root).
 
+Python 3.12 is the project version (Dockerfile and CI use it). Environments and dependencies are managed with `uv`.
+
 ```bash
+# Environment (once)
+uv venv --python 3.12 && source .venv/bin/activate
+uv pip install -r requirements_api.txt
+
 # Generate model artifacts (ETL -> features -> XGBoost -> Isolation Forest)
-python3 setup.py
-python3 setup.py --skip-etl        # only retrain; reuses data/processed/*
+python setup.py
+python setup.py --skip-etl         # only retrain; reuses data/processed/*
 
 # Tests (CI runs them from inside api/ with PYTHONPATH=repo root)
 cd api && PYTHONPATH=.. pytest tests/ -v
 cd api && PYTHONPATH=.. pytest tests/test_valuation.py::<test_name> -v   # single test
+# Without an activated venv:
+cd api && PYTHONPATH=.. uv run --no-project --python 3.12 --with-requirements ../requirements_api.txt pytest tests/ -v
 
 # API locally (needs data/models/*.pkl and Redis for scraping cache)
 uvicorn api.main:app --reload --port 8000
