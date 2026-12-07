@@ -102,21 +102,22 @@ Cada predicción viene acompañada de los factores SHAP que la determinan, tradu
 ### Requisitos
 
 - Docker + Docker Compose
+- [uv](https://docs.astral.sh/uv/) (gestiona el entorno y descarga Python 3.12 si no lo tienes)
 - Node 20+ (para build del frontend)
 - Cuentas en [Apify](https://apify.com), [HuggingFace](https://huggingface.co) y [Groq](https://groq.com/) (planes gratuitos)
 
 ### Instalación
 
 ```bash
-# 1. Crear venv
-python3 -m venv .venv
+# 1. Crear venv con Python 3.12 (la misma versión que el Dockerfile y el CI)
+uv venv --python 3.12
 source .venv/bin/activate
 
 # 2. Instalar dependencias
-pip install -r requirements.txt
+uv pip install -r requirements_api.txt
 
 # 3. Entrenar modelos a partir del csv usando python
-python3 setup.py
+python setup.py
 
 # 4. Configurar variables de entorno
 nano .env

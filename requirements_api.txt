@@ -1,10 +1,11 @@
 numpy
 pandas
-shap==0.46.0
+shap==0.54.1
 loguru
 scikit-learn
-xgboost==2.1.4
+xgboost==3.4.1
 shapely
+matplotlib
 fastapi
 uvicorn[standard]
 python-dotenv
@@ -12,5 +13,4 @@ openai
 pydantic
 httpx
 pytest
-redis[asyncio]
-apify-client
+redis
