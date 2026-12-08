@@ -185,7 +185,7 @@ async def scrape(request: ScrapeRequest, req: Request):
             cache_hits_total=hits_total,
             titulo=cached.get("titulo"),
             barrio=cached.get("barrio"),
-            client_ip=req.client.host,
+            client_ip=logger.get_client_ip(req),
         )
         return ScrapeResponse(**cached["data"])
 
@@ -206,7 +206,7 @@ async def scrape(request: ScrapeRequest, req: Request):
                 cache_hits_total=hits_total,
                 titulo=cached.get("titulo"),
                 barrio=cached.get("barrio"),
-                client_ip=req.client.host,
+                client_ip=logger.get_client_ip(req),
             )
             return ScrapeResponse(**cached["data"])
         raise HTTPException(status_code=502, detail="Error recuperando resultado del scraping")
@@ -227,7 +227,7 @@ async def scrape(request: ScrapeRequest, req: Request):
             cache_hits_total=0,
             titulo=result.titulo,
             barrio=result.barrio,
-            client_ip=req.client.host,
+            client_ip=logger.get_client_ip(req),
         )
         return result
     except Exception:
@@ -235,7 +235,7 @@ async def scrape(request: ScrapeRequest, req: Request):
             url=url, success=False,
             duration_ms=int((time.monotonic() - t_start) * 1000),
             cache_hit=False, cache_hits_total=0,
-            client_ip=req.client.host,
+            client_ip=logger.get_client_ip(req),
         )
         raise
     finally:

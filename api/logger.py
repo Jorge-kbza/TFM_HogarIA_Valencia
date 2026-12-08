@@ -31,6 +31,19 @@ _logger.addHandler(_file_handler)
 _logger.propagate = False
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
+def get_client_ip(request) -> str:
+    """
+    Obtiene la IP real del cliente, incluso detrás de un reverse proxy Nginx.
+    Prioridad: X-Real-IP > X-Forwarded-For > request.client.host
+    """
+    real_ip = request.headers.get("x-real-ip")
+    if real_ip:
+        return real_ip.strip()
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        # X-Forwarded-For puede ser una lista "client, proxy1, proxy2"
+        return forwarded.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
 
 def _hash(value: str) -> str:
     """SHA-256 truncado a 16 chars — pseudonimización RGPD."""

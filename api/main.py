@@ -42,7 +42,7 @@ async def error_logging_middleware(request: Request, call_next):
             endpoint=str(request.url.path),
             error_type=type(exc).__name__,
             status_code=500,
-            client_ip=request.client.host if request.client else None,
+            client_ip=logger.get_client_ip(request) if request.client else None,
         )
         return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 

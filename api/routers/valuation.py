@@ -18,7 +18,7 @@ async def valuation(
             endpoint="/api/v1/valuation",
             error_type="UnsupportedCity",
             status_code=400,
-            client_ip=req.client.host,
+            client_ip=logger.get_client_ip(req),
         )
         raise HTTPException(
             status_code=400,
@@ -51,7 +51,7 @@ async def valuation(
                 anomaly_score    = 0,
                 anomaly_level    = "n/a",
                 input_method     = req.headers.get("X-Input-Method", "manual"),
-                client_ip        = req.client.host,
+                client_ip        = logger.get_client_ip(req),
                 country          = req.headers.get("X-Country"),
                 city_geo         = req.headers.get("X-City-Geo"),
                 session_id       = req.headers.get("X-Session-Id"),
