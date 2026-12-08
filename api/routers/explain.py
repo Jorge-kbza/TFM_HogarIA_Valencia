@@ -8,6 +8,8 @@ from fastapi.responses import StreamingResponse
 from openai import OpenAI
 from pydantic import BaseModel
 
+from api import logger
+
 load_dotenv(dotenv_path=Path(__file__).resolve().parent.parent.parent / ".env")
 
 router = APIRouter(tags=["explain"])
@@ -19,8 +21,8 @@ client_groq = OpenAI(base_url="https://api.groq.com/openai/v1", api_key=GROQ_API
 client_hf   = OpenAI(base_url="https://router.huggingface.co/v1", api_key=HF_API_KEY)
 
 CLIENTS = [
-    (client_groq, "llama-3.3-70b-versatile"),
-    (client_hf,   "meta-llama/Llama-3.3-70B-Instruct"),
+    ("groq",        client_groq, "openai/gpt-oss-120b"),
+    ("huggingface", client_hf,   "meta-llama/Llama-3.3-70B-Instruct"),
 ]
 
 class ChatMessage(BaseModel):
@@ -122,7 +124,7 @@ async def explain(req: ExplainRequest):
         messages.append({"role": "user", "content": req.message})
 
     def stream():
-        for cli, model in CLIENTS:
+        for provider, cli, model in CLIENTS:
             try:
                 with cli.chat.completions.create(
                     model=model, max_tokens=600, messages=messages, stream=True,
@@ -132,7 +134,13 @@ async def explain(req: ExplainRequest):
                         if delta:
                             yield delta
                 return
-            except Exception:
+            except Exception as exc:
+                logger.log_llm_error(
+                    provider=provider,
+                    model=model,
+                    error_type=type(exc).__name__,
+                    status_code=getattr(exc, "status_code", None),
+                )
                 continue
         yield "\n\n[Error: no se pudo conectar con ningún proveedor LLM]"
 

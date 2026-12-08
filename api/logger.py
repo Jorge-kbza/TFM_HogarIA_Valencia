@@ -140,3 +140,25 @@ def log_error(
         "status_code": status_code,
         "ip_hash":     _hash(client_ip) if client_ip else None,
     })
+
+
+def log_llm_error(
+    *,
+    provider: str,
+    model: str,
+    error_type: str,
+    status_code: Optional[int] = None,
+) -> None:
+    """
+    Registra un fallo de un proveedor LLM. No guarda el mensaje de la
+    excepción: los errores de autenticación pueden incluir parte de la clave.
+    """
+    _write({
+        "timestamp":   _now(),
+        "event_type":  "llm_error",
+        "endpoint":    "/api/v1/explain",
+        "provider":    provider,
+        "model":       model,
+        "error_type":  error_type,
+        "status_code": status_code,
+    })
