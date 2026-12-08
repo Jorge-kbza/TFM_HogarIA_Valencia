@@ -71,8 +71,9 @@ export default function MapView({ analysis, pickingLocation, onLocationPicked })
       <MapContainer center={[39.4699, -0.3763]} zoom={13}
         style={{ width: "100%", height: "100%" }} zoomControl={false}>
         <TileLayer
-          url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png"
-          attribution='&copy; <a href="https://carto.com/">CARTO</a>'
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          maxZoom={19}
         />
 
         <LocationPicker active={pickingLocation} onPick={onLocationPicked} />
